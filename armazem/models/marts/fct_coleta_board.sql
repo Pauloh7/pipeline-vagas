@@ -9,6 +9,8 @@ select
     min(coletado_em) as coletado_em,
     case
         when bool_or(situacao = 'erro') then 'erro'
+        when bool_and(situacao = 'empresa_inexistente') then 'empresa_inexistente'
+        when bool_or(situacao not in ('ok', 'vazio')) then 'desconhecido'
         when sum(qtd_vagas) = 0 then 'vazio'
         else 'ok'
     end as situacao,

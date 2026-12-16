@@ -26,7 +26,7 @@ class RawJsonlPipeline:
 
     def _arquivo(self, tipo):
         if tipo not in self.arquivos:
-            caminho = self.pasta / f"{self.execucao}_{tipo}.jsonl"
+            caminho = self.pasta / f"{self.execucao}_{self.crawler.spider.name}_{tipo}.jsonl"
             self.arquivos[tipo] = caminho.open("w", encoding="utf-8")
         return self.arquivos[tipo]
 

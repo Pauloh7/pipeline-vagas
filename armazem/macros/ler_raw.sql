@@ -28,24 +28,27 @@ read_json(
 {#
   Uma linha por vaga (a coleta mais recente) com o histórico de quando foi vista.
 #}
-{% macro ultima_versao_com_historico(fonte) %}
+{#
+  chave: colunas que identificam o anúncio na fonte. No Himalayas o guid já é
+  único e a mesma vaga chega pelo feed e pela busca por empresa.
+#}
+{% macro ultima_versao_com_historico(fonte, chave='board, id_fonte') %}
 with bruto as (
     select * from {{ ler_raw_vagas(fonte) }}
 ),
 historico as (
     select
-        board,
-        id_fonte,
+        {{ chave }},
         min(coletado_em) as primeira_coleta_em,
         max(coletado_em) as ultima_coleta_em,
         count(distinct execucao) as qtd_coletas
     from bruto
-    group by board, id_fonte
+    group by {{ chave }}
 ),
 ultima as (
     select *
     from bruto
-    qualify row_number() over (partition by board, id_fonte order by coletado_em desc, execucao desc) = 1
+    qualify row_number() over (partition by {{ chave }} order by coletado_em desc, execucao desc) = 1
 )
 select
     u.board,
@@ -56,5 +59,5 @@ select
     h.ultima_coleta_em,
     h.qtd_coletas
 from ultima u
-join historico h using (board, id_fonte)
+join historico h using ({{ chave }})
 {% endmacro %}

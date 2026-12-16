@@ -36,7 +36,7 @@ class BoardSpider(scrapy.Spider):
             "tipo": "status",
             "fonte": self.fonte,
             "board": board,
-            "situacao": situacao,  # ok | vazio | erro
+            "situacao": situacao,  # ok | vazio | erro | empresa_inexistente
             "qtd_vagas": qtd,
             "detalhe": detalhe[:500],
             "coletado_em": agora_utc(),

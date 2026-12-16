@@ -5,7 +5,7 @@
   salaryPeriod vem preenchido mesmo sem salário: só vale com min ou max.
 #}
 with base as (
-    {{ ultima_versao_com_historico('himalayas') }}
+    {{ ultima_versao_com_historico('himalayas', chave='id_fonte') }}
 ),
 campos as (
     select
