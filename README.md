@@ -9,8 +9,8 @@ Coleta vagas de várias fontes, junta a mesma vaga vinda de fontes diferentes, e
 | 1 | Coleta bruta (Ashby, Lever, Himalayas) | Scrapy → JSONL em `data/raw` | feita |
 | 2 | Staging e modelagem (stg → int → marts) | DuckDB + dbt | feita (sem `dim_skill`, que depende da etapa 4) |
 | 3 | Deduplicação: anúncios → vagas, dentro do ATS e entre ATS e Himalayas | Python + dbt | feita |
-| 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Llama 3.1 8B local (Ollama) | código e avaliação prontos; execução completa pendente |
-| 5 | Orquestração (assets, agenda diária, checagens) | Dagster | a fazer |
+| 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Llama 3.1 8B local (Ollama) | feita; primeira execução completa em andamento desde 16/12/2026 |
+| 5 | Orquestração (assets, agenda diária, checagens) | Dagster | feita |
 
 ## Coleta
 
@@ -49,6 +49,8 @@ Estou no dbt v1 (`dbt-core` + `dbt-duckdb`, Apache 2.0). A v2 também suporta Du
 | `fct_anuncio_vaga` | um anúncio de vaga numa fonte |
 | `dim_empresa` | uma empresa (slug) |
 | `fct_coleta_board` | uma execução da coleta × board |
+| `fct_vaga`, `brg_anuncio_vaga` | uma vaga; ponte anúncio → vaga (deduplicação) |
+| `fct_requisito_vaga`, `brg_vaga_habilidade`, `dim_habilidade` | requisitos por vaga; vaga × habilidade; uma habilidade normalizada (extração) |
 
 Valores que o staging não conhece não são encaixados em nenhuma categoria: saem como `desconhecido:<valor>` e reprovam o `accepted_values`. Seed `empresa_board` liga board de ATS à empresa. Salário fica no período original (ano, mês, hora…), sem converter.
 
@@ -118,6 +120,32 @@ Cada vaga (o anúncio representante de `fct_vaga`) vai ao `llama3.1:8b` com saí
 **Comparação de modelos nas mesmas 20 vagas do piloto (prompt v2):** `llama3.2` 3B aproveitou 23% das habilidades e capturou anos em 2 vagas; `llama3.1:8b` aproveitou 68% e capturou anos em 9. Com `num_ctx` 16384, o 8B ficava 8% na CPU e levava ~15 s por vaga; com 8192 roda 100% na GPU (RTX 3070, 8 GB) e leva ~7 s, o que dá cerca de 19 h para as 9.721 vagas.
 
 **Limites:** precisão de 0,57 fora do conjunto de ajuste. O ruído vem de itens genéricos ("technical fluency", "Customer Service"). A ideia é filtrar na normalização para `dim_skill`, mantendo só nomes que se repetem entre vagas, mas isso ainda não foi medido.
+
+## Orquestração (Dagster)
+
+```
+set DAGSTER_HOME=%CD%\.dagster        (PowerShell: $env:DAGSTER_HOME="$PWD\.dagster")
+.venv/Scripts/dagster dev -m orquestracao.definitions      # interface em http://localhost:3000
+```
+
+São 22 assets, com a ordem dada pelas dependências:
+
+```
+coleta/{ashby,lever,himalayas,himalayas_empresa}  (Scrapy)
+  -> dbt_base      (dbt build sem as tags dedup e extracao)
+  -> dedup/*       (deduplicacao.executar)
+  -> dbt_dedup     (fct_vaga, brg_anuncio_vaga)
+  -> extracao/requisitos_jsonl  (llama3.1:8b; retoma de onde parou)
+  -> dbt_extracao  (fct_requisito_vaga, brg_vaga_habilidade, dim_habilidade)
+```
+
+- O job `pipeline_diario` roda todos os assets às 06:00 (America/Sao_Paulo).
+- Cada coleta tem o check `sem_board_com_erro`, de severidade aviso. O asset falha se a coleta não trouxer nenhuma vaga.
+- Os testes do dbt aparecem como asset checks.
+- Os modelos de staging que leem arquivos (JSONL da coleta e da extração) estão ligados aos assets Python por `orquestracao.definitions.Tradutor`.
+- O protobuf está fixado abaixo da 7 e o `grpcio-health-checking` na 1.80.1: o dbt-core 1.12 exige protobuf < 7, e o `grpcio-health-checking` 1.86 que o Dagster instala exige protobuf ≥ 7.35 (conferido em 16/12/2026).
+
+**Limite:** a chave da vaga é a menor `chave_vaga` do grupo. Um anúncio novo pode mudar essa chave, e então a extração daquela vaga é refeita (a vaga volta a `pendente`).
 
 ### Comportamento das APIs (conferido em 16/12/2026)
 

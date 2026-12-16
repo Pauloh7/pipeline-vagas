@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: fct_requisito_vaga
+    description: Grão = uma vaga. Requisitos extraídos pelo LLM local (extracao/), com situação da extração.
+    columns:
+      - name: chave_grupo
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_vaga')
+                field: chave_grupo
+      - name: situacao
+        description: ok | erro (motivo em detalhe) | sem_texto | pendente (ainda não extraída)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ok, erro, sem_texto, pendente]
+      - name: senioridade
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [intern, junior, mid, senior, lead, manager, director, not_stated]
+
+  - name: brg_vaga_habilidade
+    description: Grão = vaga x habilidade aceita.
+    columns:
+      - name: chave_habilidade
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_habilidade')
+                field: chave_habilidade
+
+  - name: dim_habilidade
+    columns:
+      - name: chave_habilidade
+        data_tests: [unique, not_null]

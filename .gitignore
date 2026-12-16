@@ -7,3 +7,5 @@ armazem/target/
 armazem/logs/
 armazem/dbt_packages/
 .user.yml
+.tmp_dagster_home*/
+.dagster/

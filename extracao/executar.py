@@ -36,6 +36,10 @@ def hash_texto(titulo: str, texto: str) -> str:
 
 
 def ja_feitas(arquivo: Path) -> set[tuple[str, str]]:
+    """Vagas que não precisam ser refeitas. Erro não conta: é tentado de novo
+    na próxima execução (a linha nova, mais recente, é a que o dbt usa).
+    Ex.: em 16/12/2026 uma vaga voltou com prompt_eval_count vazio e, rodada
+    de novo isolada, voltou normal; causa não verificada."""
     if not arquivo.exists():
         return set()
     feitas = set()
@@ -43,7 +47,8 @@ def ja_feitas(arquivo: Path) -> set[tuple[str, str]]:
         for linha in f.read().split("\n"):
             if linha.strip():
                 r = json.loads(linha)
-                feitas.add((r["chave_grupo"], r["hash_texto"]))
+                if r["situacao"] != "erro":
+                    feitas.add((r["chave_grupo"], r["hash_texto"]))
     return feitas
 
 

@@ -10,6 +10,7 @@ macro-paths: ["macros"]
 
 vars:
   raw_dir: "../data/raw"
+  extracao_dir: "../data/extracao"
 
 models:
   vagas:
@@ -25,6 +26,9 @@ models:
       # dbt build --exclude tag:dedup -> deduplicacao -> dbt build --select tag:dedup
       dedup:
         +tags: [dedup]
+      # dependem de `python -m extracao.executar` (depois do dedup)
+      extracao:
+        +tags: [extracao]
 
 seeds:
   vagas:
