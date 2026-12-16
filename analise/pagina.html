@@ -180,6 +180,15 @@ td a { color: var(--acento); }
     <div class="numeros" id="numeros"></div>
   </header>
 
+  <section aria-labelledby="h-foco" style="display:grid; gap:12px;" id="sec-foco">
+    <h2 id="h-foco">Vagas de scraping buscadas direto no Himalayas</h2>
+    <p class="mudo" id="sub-foco"></p>
+    <div class="tabela"><table>
+      <thead><tr><th>Em comum</th><th>Cargo e empresa</th><th>Países</th><th>Nível</th><th>Habilidades do seu perfil no texto</th></tr></thead>
+      <tbody id="foco"></tbody>
+    </table></div>
+  </section>
+
   <section aria-labelledby="h-vagas" style="display:grid; gap:12px;">
     <h2 id="h-vagas">Vagas que aceitam quem está no Brasil</h2>
     <div class="filtros" role="search">
@@ -326,6 +335,21 @@ td a { color: var(--acento); }
     <p><strong>O que entra na lista.</strong> Vagas que aceitam o Brasil (ou remotas sem país informado), sem nível de gestão, diretoria ou estágio no título, com mínimo de até ${P.anos} anos e com pelo menos ${T.min_em_comum} habilidades em comum.</p>
     <p><strong>Limite da base.</strong> As vagas vêm de 18 empresas no Ashby e no Lever e do Himalayas, coletadas em 16/12/2026. Essa amostra tem poucas vagas de aquisição de dados: só ${D.vagas_scraping.length} pedem scraping ou crawling, listadas abaixo. A nota mede quanto você cobre de cada vaga, não a sua chance.</p>
     <p><strong>Vagas remotas sem país informado</strong> são do Ashby e do Lever e muitas vezes exigem residência nos EUA ou na Europa sem dizer no campo de local. Confira na descrição.</p>`;
+
+  // busca direta no Himalayas
+  if (D.foco) {
+    const F = D.foco, br = F.vagas.filter((r) => r.aceita_brasil).length;
+    const NIVEL = { "Entry-level": "Júnior", "Mid-level": "Pleno", "Senior": "Senior", "Manager": "Gestão", "Director": "Diretoria", "Executive": "Executivo" };
+    $("sub-foco").textContent = `Busca por "web scraping", "scraping", "crawler", "web crawling", "data acquisition engineer" e "data extraction engineer" em ${data(F.buscado_em.slice(0, 10))}: ${fmt(F.vagas_distintas)} vagas, das quais ${F.vagas.length} têm a área no título e ${br} aceitam o Brasil (em destaque). Habilidades em comum contadas pelo texto da vaga, sem a extração por modelo usada no resto da página.`;
+    $("foco").innerHTML = F.vagas.map((r) => `<tr${r.aceita_brasil ? ' style="background: var(--acento-suave)"' : ""}>
+      <td class="dado">${r.em_comum.length}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo)}</a><br><span class="mudo">${esc(r.empresa)}</span></td>
+      <td>${r.aceita_brasil ? "<strong>Aceita o Brasil</strong><br>" : ""}<span class="mudo">${esc(r.paises.length ? (r.paises.length > 3 ? r.paises.slice(0, 3).join(", ") + ` e mais ${r.paises.length - 3}` : r.paises.join(", ")) : "Sem restrição")}</span></td>
+      <td>${esc(r.senioridade.map((s) => NIVEL[s] || s).join(", ") || "Não informado")}</td>
+      <td><div class="chips">${chips(r.em_comum, "tem")}</div></td></tr>`).join("");
+  } else {
+    $("sec-foco").hidden = true;
+  }
 
   // scraping
   $("sub-scraping").textContent = `Todas as vagas da base que pedem scraping, crawling, Selenium, Scrapy, BeautifulSoup ou Playwright, em qualquer local e senioridade. ${D.vagas_scraping.filter((r) => r.local !== "fora").length} delas aceitam o Brasil ou são remotas sem país.`;
