@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: int_vaga_unificada
+    description: Um anúncio por fonte, com colunas comuns às três fontes.
+    columns:
+      - name: chave_vaga
+        data_tests: [unique, not_null]
+      - name: empresa_slug
+        description: Nulo em Ashby/Lever quando o board falta no seed empresa_board.
+        data_tests: [not_null]
+      - name: titulo
+        data_tests: [not_null]
+      - name: url
+        data_tests: [not_null]
+      - name: modalidade
+        description: Valor fora da lista aparece como 'desconhecido:<valor>' e reprova o teste.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [remoto, hibrido, presencial, nao_informado]
+      - name: modalidade_origem
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [campo_da_fonte, documentacao_da_fonte]
+      - name: tipo_emprego
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [integral, meio_periodo, integral_ou_meio_periodo, estagio, contrato, temporario, voluntario, outro, nao_informado]
+      - name: periodo_salario
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ano, mes, quinzena, semana, dia, hora]
+      - name: qtd_componentes_salario
+        description: Ashby pode ter mais de um componente 'Salary'; só o primeiro é lido, então mais de um reprova.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: publicado_em
+        description: Ashby publishedAt; Himalayas pubDate; Lever createdAt (criação da vaga no Lever, a API pública não traz a data de publicação).
+        data_tests: [not_null]
+
+  - name: dim_empresa
+    columns:
+      - name: chave_empresa
+        data_tests: [unique, not_null]
+
+  - name: fct_anuncio_vaga
+    description: Grão = um anúncio de vaga numa fonte.
+    columns:
+      - name: chave_vaga
+        data_tests: [unique, not_null]
+      - name: chave_empresa
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_empresa')
+                field: chave_empresa
+
+  - name: fct_coleta_board
+    description: Grão = execução da coleta x board.
+    columns:
+      - name: situacao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ok, vazio, erro]
+
+seeds:
+  - name: empresa_board
+    description: Board de ATS (Ashby/Lever) -> empresa. Todo board do empresas.yaml precisa estar aqui.
+    columns:
+      - name: board
+        data_tests: [not_null]

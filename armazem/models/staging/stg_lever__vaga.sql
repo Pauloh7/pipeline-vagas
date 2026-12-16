@@ -1,0 +1,75 @@
+{#
+  Lever não tem data de publicação na API pública: createdAt é a criação da
+  vaga no Lever. Vai em publicado_em com essa ressalva (ver schema.yml).
+#}
+with base as (
+    {{ ultima_versao_com_historico('lever') }}
+),
+campos as (
+    select
+        *,
+        payload ->> 'workplaceType' as workplace_type,
+        payload -> 'categories' ->> 'commitment' as commitment,
+        payload -> 'salaryRange' as salary_range,
+        from_json(coalesce(payload -> 'lists', '[]'), '[{"text":"VARCHAR","content":"VARCHAR"}]') as listas
+    from base
+)
+select
+    'lever' as fonte,
+    id_fonte,
+    board,
+    payload ->> 'text' as titulo,
+    payload -> 'categories' ->> 'department' as departamento,
+    payload -> 'categories' ->> 'team' as time,
+    payload -> 'categories' ->> 'location' as local_texto,
+    payload ->> 'country' as pais_texto,
+    case
+        when workplace_type is null or workplace_type = 'unspecified' then 'nao_informado'
+        when workplace_type = 'remote' then 'remoto'
+        when workplace_type = 'hybrid' then 'hibrido'
+        when workplace_type = 'onsite' then 'presencial'
+        else 'desconhecido:' || workplace_type
+    end as modalidade,
+    'campo_da_fonte' as modalidade_origem,
+    case
+        when commitment is null then 'nao_informado'
+        when commitment in ('Full-time', 'Full Time', 'Full-Time') then 'integral'
+        when commitment = 'Part Time' then 'meio_periodo'
+        when commitment = 'Full Time/Part Time' then 'integral_ou_meio_periodo'
+        when commitment in ('Internship', 'Internship/Co-op') then 'estagio'
+        when commitment in ('Contract', 'Contractor') then 'contrato'
+        when commitment in ('Temporary', 'Seasonal', 'Fixed-Term') then 'temporario'
+        -- 'Homeoffice' (CI&T) descreve o local de trabalho, não o vínculo
+        when commitment = 'Homeoffice' then 'nao_informado'
+        else 'desconhecido:' || commitment
+    end as tipo_emprego,
+    cast(null as varchar[]) as senioridade_fonte,
+    case when salary_range is null then 0 else 1 end as qtd_componentes_salario,
+    cast(salary_range ->> 'min' as double) as salario_min,
+    cast(salary_range ->> 'max' as double) as salario_max,
+    salary_range ->> 'currency' as moeda,
+    case
+        when salary_range is null then null
+        when salary_range ->> 'interval' = 'per-year-salary' then 'ano'
+        when salary_range ->> 'interval' = 'per-month-salary' then 'mes'
+        when salary_range ->> 'interval' = 'bi-week-salary' then 'quinzena'
+        when salary_range ->> 'interval' = 'per-week-salary' then 'semana'
+        when salary_range ->> 'interval' = 'per-day-wage' then 'dia'
+        when salary_range ->> 'interval' = 'per-hour-wage' then 'hora'
+        else 'desconhecido:' || (salary_range ->> 'interval')
+    end as periodo_salario,
+    to_timestamp(cast(payload ->> 'createdAt' as bigint) / 1000.0) as publicado_em,
+    payload ->> 'hostedUrl' as url,
+    concat_ws(
+        chr(10) || chr(10),
+        payload ->> 'descriptionPlain',
+        list_aggregate(
+            list_transform(listas, lambda l: l.text || chr(10) || regexp_replace(l.content, '<[^>]+>', ' ', 'g')),
+            'string_agg', chr(10) || chr(10)
+        ),
+        payload ->> 'additionalPlain'
+    ) as descricao_texto,
+    primeira_coleta_em,
+    ultima_coleta_em,
+    qtd_coletas
+from campos

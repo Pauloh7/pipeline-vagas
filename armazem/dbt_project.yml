@@ -1,0 +1,30 @@
+name: vagas
+version: "0.1.0"
+profile: vagas
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  raw_dir: "../data/raw"
+
+models:
+  vagas:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  vagas:
+    empresa_board:
+      +column_types:
+        fonte: varchar
+        board: varchar
+        empresa_slug: varchar
+        empresa_nome: varchar

@@ -3,3 +3,7 @@ __pycache__/
 data/
 *.duckdb
 .env
+armazem/target/
+armazem/logs/
+armazem/dbt_packages/
+.user.yml
