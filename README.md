@@ -9,7 +9,7 @@ Coleta vagas de várias fontes, junta a mesma vaga vinda de fontes diferentes, e
 | 1 | Coleta bruta (Ashby, Lever, Himalayas) | Scrapy → JSONL em `data/raw` | feita |
 | 2 | Staging e modelagem (stg → int → marts) | DuckDB + dbt | feita (sem `dim_skill`, que depende da etapa 4) |
 | 3 | Deduplicação: anúncios → vagas, dentro do ATS e entre ATS e Himalayas | Python + dbt | feita |
-| 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Llama 3.1 8B local (Ollama) | feita; primeira execução completa em andamento desde 16/12/2026 |
+| 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Claude Haiku 5.5 (Batch API); Llama 3.1 8B local como alternativa | feita |
 | 5 | Orquestração (assets, agenda diária, checagens) | Dagster | feita |
 
 ## Coleta
@@ -94,12 +94,33 @@ O gabarito aleatório só tem pares "fáceis": a amostra reflete a distribuiçã
 
 Limites conhecidos: só 7 empresas aparecem nas duas fontes; nenhum par Ashby × Lever; a mercor tem 790 vagas no Himalayas e nenhuma com par (os conjuntos não se cruzam). A zoox (título "Staff" × "Senior/Staff", texto reescrito) ficou `indeterminado`.
 
-## Extração de requisitos (Llama local)
+## Extração de requisitos
+
+Provedor padrão: **Claude Haiku 5.5 pela Message Batches API** (`extracao/lote.py`, chave `ANTHROPIC_API_KEY` no `.env`). Alternativa sem custo: **llama3.1:8b no Ollama** (`extracao/executar.py`). Os dois usam o mesmo prompt, o mesmo esquema e a mesma checagem de evidência, e gravam no mesmo formato em `data/extracao/*.jsonl`. O dbt usa a extração mais recente de cada vaga.
+
+```
+.venv/Scripts/python -m extracao.lote executar data/vagas.duckdb      # envia as pendentes e coleta no fim
+.venv/Scripts/python -m extracao.lote coletar data/vagas.duckdb <batch_id> --so-erros   # recoleta sem custo
+```
+
+**Execução completa em 16/12/2026:** um lote de 9.713 vagas terminou em cerca de 10 minutos e custou US$ 3,07 (mais US$ 0,0009 do lote de teste). Resultado:
+- 9.716 vagas `ok` e 6 `sem_texto`;
+- 95.029 pares vaga × habilidade, 26.141 habilidades distintas;
+- 332 vagas voltaram primeiro como erro: o modelo listou mais de 25 habilidades e o esquema local rejeitava a resposta inteira. Tirei o limite e recoletei sem custo.
+
+| Gabarito de teste (10 vagas) | Cobertura | Precisão | Anos |
+|---|---|---|---|
+| llama3.1:8b | 0,60 | 0,57 | 9/10 |
+| Haiku 5.5, piloto | 0,85 | 0,78 | 10/10 |
+| Haiku 5.5, lote de produção | 0,83 | 0,82 | 10/10 |
+| Haiku 5.5, só habilidades `recorrente` | 0,62 | 0,86 | 10/10 |
+
+### Llama local
 
 ```
 ollama pull llama3.1:8b
 .venv/Scripts/python -m extracao.executar data/vagas.duckdb            # retoma de onde parou
-.venv/Scripts/python -m extracao.avaliar data/vagas.duckdb extracao/gabarito_teste.json
+.venv/Scripts/python -m extracao.avaliar data/vagas.duckdb extracao/gabarito_teste.json [ollama|claude]
 ```
 
 Cada vaga (o anúncio representante de `fct_vaga`) vai ao `llama3.1:8b` com saída restrita a um esquema JSON. O resultado é gravado em `data/extracao/llama3.1-8b_v3.jsonl`, só por acréscimo, para não travar o DuckDB durante horas.
@@ -119,7 +140,7 @@ Cada vaga (o anúncio representante de `fct_vaga`) vai ao `llama3.1:8b` com saí
 
 **Comparação de modelos nas mesmas 20 vagas do piloto (prompt v2):** `llama3.2` 3B aproveitou 23% das habilidades e capturou anos em 2 vagas; `llama3.1:8b` aproveitou 68% e capturou anos em 9. Com `num_ctx` 16384, o 8B ficava 8% na CPU e levava ~15 s por vaga; com 8192 roda 100% na GPU (RTX 3070, 8 GB) e leva ~7 s, o que dá cerca de 19 h para as 9.721 vagas.
 
-**Limites:** precisão de 0,57 fora do conjunto de ajuste. O ruído vem de itens genéricos ("technical fluency", "Customer Service"). A ideia é filtrar na normalização para `dim_skill`, mantendo só nomes que se repetem entre vagas, mas isso ainda não foi medido.
+**Limites do Llama:** precisão de 0,57 fora do conjunto de ajuste, com ruído de itens genéricos ("technical fluency", "Customer Service"). Na RTX 3070 a geração caiu de 48 para 20 tokens/s com outros programas usando a GPU, o que daria uns 2 dias para todas as vagas.
 
 ## Orquestração (Dagster)
 

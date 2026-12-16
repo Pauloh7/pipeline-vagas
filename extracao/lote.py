@@ -108,7 +108,17 @@ def enviar(db: str, limite: int | None = None) -> str | None:
     return lote.id
 
 
-def coletar(db: str, batch_id: str) -> dict:
+def _chaves_com_erro(arquivo: Path) -> set[str]:
+    """Chaves cuja linha mais recente no arquivo é erro."""
+    ultima: dict[str, dict] = {}
+    for l in arquivo.read_text(encoding="utf-8").split(chr(10)):
+        if l.strip():
+            r = json.loads(l)
+            ultima[r["chave_grupo"]] = r
+    return {k for k, r in ultima.items() if r["situacao"] == "erro"}
+
+
+def coletar(db: str, batch_id: str, so_erros: bool = False) -> dict:
     cliente = anthropic.Anthropic()
     lote = cliente.messages.batches.retrieve(batch_id)
     if lote.processing_status != "ended":
@@ -121,9 +131,13 @@ def coletar(db: str, batch_id: str) -> dict:
     contagem: dict[str, int] = {}
     custo = 0.0
     vistos = set()
+    # --so-erros: recoleta (sem custo) só as vagas cuja última linha é erro
+    alvo = _chaves_com_erro(arquivo) if so_erros else None
     with arquivo.open("a", encoding="utf-8") as f:
         for res in cliente.messages.batches.results(batch_id):
             chave = res.custom_id
+            if alvo is not None and chave not in alvo:
+                continue
             vistos.add(chave)
             titulo, texto = vagas.get(chave, ("", ""))
             base = _base(chave, titulo, texto)
@@ -153,7 +167,7 @@ def coletar(db: str, batch_id: str) -> dict:
                         reg = {**base, "situacao": "erro", "detalhe": f"JSON fora do esquema: {e.errors()[:2]}", "meta": meta}
             contagem[reg["situacao"]] = contagem.get(reg["situacao"], 0) + 1
             f.write(json.dumps(reg, ensure_ascii=False) + "\n")
-    faltando = set(enviado["hash_por_chave"]) - vistos
+    faltando = (alvo if alvo is not None else set(enviado["hash_por_chave"])) - vistos
     return {"situacao_lote": "ended", "gravado": contagem, "sem_resultado": len(faltando),
             "custo_usd_estimado": round(custo, 4), "arquivo": str(arquivo)}
 
@@ -164,6 +178,7 @@ def main(argv=None):
     ap.add_argument("db")
     ap.add_argument("batch_id", nargs="?")
     ap.add_argument("--limite", type=int)
+    ap.add_argument("--so-erros", action="store_true", help="coletar: só vagas cuja última linha é erro")
     a = ap.parse_args(argv)
     if a.acao == "enviar":
         enviar(a.db, a.limite)
@@ -173,7 +188,7 @@ def main(argv=None):
         if a.batch_id is None:
             return 0
     if a.acao == "coletar":
-        print(json.dumps(coletar(a.db, a.batch_id), ensure_ascii=False))
+        print(json.dumps(coletar(a.db, a.batch_id, a.so_erros), ensure_ascii=False))
     else:
         while True:
             r = coletar(a.db, a.batch_id)

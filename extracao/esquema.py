@@ -28,7 +28,10 @@ class Habilidade(BaseModel):
 
 
 class Requisitos(BaseModel):
-    skills: list[Habilidade] = Field(max_length=MAX_HABILIDADES)
+    # Sem limite rígido: o prompt pede no máximo MAX_HABILIDADES, mas a API não
+    # impõe maxItems, e em 16/12/2026 332 vagas voltaram com mais de 25 itens;
+    # rejeitar a vaga inteira por isso perdia tudo.
+    skills: list[Habilidade]
     seniority: Senioridade
     years_evidence: str | None = Field(description="Exact words stating the years of experience, or null")
     min_years_experience: int | None = Field(description="Number of years from years_evidence, or null")

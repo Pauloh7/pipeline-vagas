@@ -1,8 +1,10 @@
 {#
   Uma linha por habilidade normalizada. 'recorrente' = aparece em pelo menos
-  3 vagas de pelo menos 2 empresas; o resto tende a ser ruído do modelo
-  ("technical fluency", "value articulation"). Isso ainda não foi medido
-  contra o gabarito.
+  3 vagas de pelo menos 2 empresas. Medido em 16/12/2026 no gabarito de teste
+  (Haiku 5.5): filtrar por ele leva a precisão de 0,82 para 0,86 e derruba a
+  cobertura de 0,83 para 0,62. Por isso é coluna, não filtro.
+  Para medir demanda, use qtd_empresas: qtd_vagas é inflado pela tsmg (2,7 mil
+  vagas com o mesmo texto; "Gmail" em 1.450 vagas de 10 empresas).
 #}
 with uso as (
     select
