@@ -77,3 +77,10 @@ seeds:
     columns:
       - name: board
         data_tests: [not_null]
+  - name: habilidade_alias
+    description: Grafia normalizada (minúsculas, sem acento e pontuação) -> nome canônico. Só apelidos que aparecem nos dados (conferido em 16/12/2026).
+    columns:
+      - name: grafia
+        data_tests: [unique, not_null]
+      - name: canonico
+        data_tests: [not_null]

@@ -67,12 +67,16 @@ _NAO_HABILIDADE = re.compile(
 # Prefixos em que a barra não separa itens: "pre/post deployment" é um nome só.
 _BARRA_DE_PREFIXO = re.compile(r"\b(pre|post|front|back|full|co|in|out|on|off|up|down|inbound|outbound)\s*/\s*(?=\w)", re.I)
 _BARRA_PROTEGIDA = "∕"  # 'division slash', trocada de volta depois do split
+# Siglas que são um nome só. Sem isso, em 16/12/2026 "A/B testing" virava "A"
+# (40 empresas) e "CI/CD" virava "CI" e "CD" (142 e 115 empresas).
+_SIGLA_COM_BARRA = re.compile(r"\b(CI/CD|CI/CT|A/B|UI/UX|UX/UI|TCP/IP|PL/SQL|I/O|AR/VR|VR/AR|B2B/B2C|FP&A)\b", re.I)
 
 
 def partes_do_nome(nome: str) -> list[str]:
     """'Python, PyTorch and Hugging Face' -> ['Python', 'PyTorch', 'Hugging Face']."""
     n = nome.replace("_", " ")
     n = _BARRA_DE_PREFIXO.sub(lambda m: m.group(1) + _BARRA_PROTEGIDA, n)
+    n = _SIGLA_COM_BARRA.sub(lambda m: m.group(0).replace("/", _BARRA_PROTEGIDA), n)
     n = re.sub(r"\s*\((language|spoken language|programming language|or similar|etc\.?)\)\s*", " ", n, flags=re.I)
     n = re.sub(r",?\s*etc\.?$", "", n.strip(), flags=re.I)
     partes = []

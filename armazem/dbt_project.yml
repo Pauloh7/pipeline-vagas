@@ -38,3 +38,7 @@ seeds:
         board: varchar
         empresa_slug: varchar
         empresa_nome: varchar
+    habilidade_alias:
+      +column_types:
+        grafia: varchar
+        canonico: varchar

@@ -11,7 +11,8 @@ def test_partes_do_nome():
     assert partes_do_nome("Excel/Sheets") == ["Excel", "Sheets"]
     assert partes_do_nome("GD&T") == ["GD&T"]
     assert partes_do_nome("pre/post deployment measurement") == ["pre/post deployment measurement"]
-    assert partes_do_nome("CI/CD") == ["CI", "CD"]
+    assert partes_do_nome("CI/CD") == ["CI/CD"]
+    assert partes_do_nome("Excel/Sheets") == ["Excel", "Sheets"]
     assert partes_do_nome("complex_web_application_platforms") == ["complex web application platforms"]
 
 
@@ -64,3 +65,10 @@ def test_senioridade_pelo_titulo():
     assert senioridade_do_titulo("Manager, Schedule and Cost Control") == "manager"
     assert senioridade_do_titulo("Head of New Media") == "director"
     assert senioridade_do_titulo("Breakout Airtable Automation Specialist") == "not_stated"
+
+
+def test_siglas_com_barra_nao_separam():
+    assert partes_do_nome("A/B testing") == ["A/B testing"]
+    assert partes_do_nome("CI/CD pipelines") == ["CI/CD pipelines"]
+    assert partes_do_nome("UI/UX design, Figma") == ["UI/UX design", "Figma"]
+    assert partes_do_nome("TCP/IP") == ["TCP/IP"]

@@ -101,7 +101,10 @@ Provedor padrão: **Claude Haiku 5.5 pela Message Batches API** (`extracao/lote.
 ```
 .venv/Scripts/python -m extracao.lote executar data/vagas.duckdb      # envia as pendentes e coleta no fim
 .venv/Scripts/python -m extracao.lote coletar data/vagas.duckdb <batch_id> --so-erros   # recoleta sem custo
+.venv/Scripts/python -m extracao.revalidar data/vagas.duckdb          # reaplica a checagem às respostas guardadas, sem custo
 ```
+
+**Nomes de habilidade:** na `dim_habilidade`, a chave é a grafia normalizada (minúsculas, sem acento e sem pontuação, com letras de qualquer alfabeto): "Node.js" = "nodejs", "inglés" = "inglês". Sinônimos vêm do seed `habilidade_alias`: 95 apelidos, todos conferidos nos dados, como "MS Excel" → Excel, "Deutsch" → German e "Google Cloud" → GCP. Siglas com barra (CI/CD, A/B, UI/UX, TCP/IP) não são separadas; antes "A/B testing" virava a habilidade "A", que aparecia em 40 empresas. Resultado em 16/12/2026: de 26.141 para 25.716 habilidades. Mais pedidas por número de empresas: English 398, Excel 287, Python 241, CRM 213, Microsoft Office 202, SQL 201, AI 193, AWS 192.
 
 **Execução completa em 16/12/2026:** um lote de 9.713 vagas terminou em cerca de 10 minutos e custou US$ 3,07 (mais US$ 0,0009 do lote de teste). Resultado:
 - 9.716 vagas `ok` e 6 `sem_texto`;
