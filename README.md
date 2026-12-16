@@ -178,6 +178,7 @@ coleta/{ashby,lever,himalayas,himalayas_empresa}  (Scrapy)
 # perfil/perfil.json (fora do git): habilidades, anos de experiência, senioridades aceitas, país
 .venv/Scripts/python -m analise.compatibilidade data/vagas.duckdb perfil/perfil.json data/analise/compatibilidade.json
 .venv/Scripts/python -m analise.busca_foco perfil/perfil.json data/analise/foco_himalayas.json   # opcional
+.venv/Scripts/python -m analise.busca_ampla data/vagas.duckdb perfil/perfil.json data/analise/busca_ampla.json   # opcional
 .venv/Scripts/python -m analise.gerar_pagina data/analise/compatibilidade.json data/analise/radar_vagas.html
 ```
 
@@ -190,6 +191,9 @@ Nada aqui chama API paga.
 - **Filtros:** local (aceita o país do perfil ou é remota sem país), senioridade pelo título, anos mínimos e pelo menos 3 habilidades em comum.
 - **Lacunas:** habilidades obrigatórias que faltam no perfil, contadas por empresa entre as 300 vagas de maior nota.
 - **Busca direta (`busca_foco`):** consulta a busca do Himalayas por termos de uma área (aqui, scraping e crawling) e conta as habilidades do perfil no texto da vaga, sem extração por modelo. Existe porque a amostra de boards pode não ter vagas da área: em 16/12/2026, nenhuma das 39 vagas que pediam scraping era de scraping.
+
+- **Empresas brasileiras (`busca_ampla`):** coleta a API pública da Greenhouse de 14 empresas brasileiras (Arco, BTG Pactual, Stone, C6 Bank, XP, QuintoAndar, Inter, Wellhub, EBANX, VTEX, Jusbrasil, Wildlife, Blip, RD Station) e as issues dos últimos 120 dias de repositórios de vagas no GitHub (backend-br, soujava, frontendbr, CocoaHeadsBrasil, datascience-br). Em 16/12/2026 foram 1.480 vagas. Ordena pelo peso das habilidades do perfil que aparecem no texto, sem modelo.
+- **Gupy, fora:** os termos de uso (versão de 01/07/2026) proíbem "agregar, copiar ou duplicar partes do Gupy Recrutamento e Seleção, incluindo oportunidades de trabalho expiradas".
 
 A página gerada embute o perfil e fica em `data/`, fora do git.
 

@@ -1,0 +1,143 @@
+"""Vagas de empresas brasileiras na Greenhouse e de repositórios de vagas no GitHub. Sem custo.
+
+Uso: python -m analise.busca_ampla data/vagas.duckdb perfil/perfil.json data/analise/busca_ampla.json
+
+Greenhouse: API pública do quadro de vagas, boards-api.greenhouse.io/v1/boards/{empresa}/jobs.
+GitHub: issues abertas dos repositórios de vagas (uma issue = uma vaga), pela API do GitHub.
+A Gupy ficou de fora: os termos de uso (versão de 01/07/2026) proíbem "agregar, copiar ou
+duplicar partes do Gupy Recrutamento e Seleção, incluindo oportunidades de trabalho expiradas".
+
+Sem extração por modelo: habilidades do perfil procuradas como palavras inteiras no texto.
+Nota = soma do peso das habilidades em comum (raridade entre empresas, da dim_habilidade);
+serve para ordenar, não é comparável com a nota da extração.
+"""
+import html
+import json
+import math
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import duckdb
+
+from .busca_foco import em_comum
+from .compatibilidade import carregar_alias, grafia
+
+UA = {"User-Agent": "pipeline-vagas/0.1 (projeto pessoal)", "Accept": "application/json"}
+
+# Conferidos em 16/12/2026: todos responderam com vagas (quantidade daquele dia).
+GREENHOUSE = {
+    "arco": "Arco Educação", "btgpactual": "BTG Pactual", "stone": "Stone", "c6bank": "C6 Bank",
+    "xpinc": "XP Inc.", "quintoandar": "QuintoAndar", "inter": "Inter", "gympass": "Wellhub (Gympass)",
+    "ebanx": "EBANX", "vtex": "VTEX", "jusbrasil": "Jusbrasil", "wildlifestudios": "Wildlife Studios",
+    "blip": "Blip", "rdstation": "RD Station",
+}
+# Repositórios com atividade em 2026; issues mais velhas que JANELA_DIAS ficam de fora.
+GITHUB = ["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas", "CocoaHeadsBrasil/vagas", "datascience-br/vagas"]
+JANELA_DIAS = 120
+AREA = re.compile(r"dados|data\b|python|back.?end|engenheir|engineer|develop|desenvolv|scrap|crawl|automa|software|etl|"
+                  r"analytics|plataforma|platform|devops|sre|cloud|integra", re.I)
+
+
+def _get(url: str):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def _texto(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(s or ""))).strip()
+
+
+def greenhouse() -> tuple[list[dict], dict]:
+    vagas, status = [], {}
+    for token, nome in GREENHOUSE.items():
+        try:
+            d = _get(f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true")
+        except urllib.error.HTTPError as e:
+            status[token] = f"erro HTTP {e.code}"
+            continue
+        jobs = d.get("jobs")
+        if not isinstance(jobs, list):
+            status[token] = "erro: resposta sem lista 'jobs'"
+            continue
+        status[token] = len(jobs)
+        for j in jobs:
+            vagas.append({
+                "fonte": "greenhouse", "empresa": nome, "titulo": j.get("title", ""),
+                "local": (j.get("location") or {}).get("name") or "", "url": j.get("absolute_url"),
+                "data": (j.get("updated_at") or "")[:10], "texto": _texto(j.get("content")),
+            })
+        time.sleep(0.5)
+    return vagas, status
+
+
+def github() -> tuple[list[dict], dict]:
+    vagas, status = [], {}
+    limite = datetime.now(timezone.utc) - timedelta(days=JANELA_DIAS)
+    for repo in GITHUB:
+        lidas, pagina = 0, 1
+        while True:
+            try:
+                d = _get(f"https://api.github.com/repos/{repo}/issues?state=open&sort=created&direction=desc&per_page=100&page={pagina}")
+            except urllib.error.HTTPError as e:
+                status[repo] = f"erro HTTP {e.code}"
+                break
+            if not isinstance(d, list):
+                status[repo] = "erro: resposta não é lista"
+                break
+            novas = [i for i in d if "pull_request" not in i and i["created_at"] >= limite.isoformat()[:19]]
+            for i in novas:
+                rotulos = [l["name"] for l in i.get("labels", [])]
+                vagas.append({
+                    "fonte": "github", "empresa": repo, "titulo": i["title"],
+                    "local": ", ".join(rotulos), "url": i["html_url"], "data": i["created_at"][:10],
+                    "texto": _texto(i.get("body")) + " " + i["title"],
+                })
+            lidas += len(novas)
+            # ordenado por criação: quando uma página já tem issue velha, as seguintes também têm
+            if len(d) < 100 or len(novas) < len([i for i in d if "pull_request" not in i]):
+                break
+            pagina += 1
+            time.sleep(0.5)
+        status.setdefault(repo, lidas)
+    return vagas, status
+
+
+def main(db: str, caminho_perfil: str, saida: str) -> dict:
+    perfil = json.loads(Path(caminho_perfil).read_text(encoding="utf-8"))
+    alias = carregar_alias()
+    con = duckdb.connect(db, read_only=True)
+    total_empresas = con.sql("select count(distinct chave_empresa) from main.fct_vaga").fetchall()[0][0]
+    empresas_por_hab = dict(con.sql("select nome_normalizado, qtd_empresas from main.dim_habilidade").fetchall())
+    con.close()
+
+    def peso(h: str) -> float:
+        g = alias.get(grafia(h), grafia(h))
+        return math.log(total_empresas / max(1, empresas_por_hab.get(g, 1)))
+
+    # Idiomas não contam a favor (como em compatibilidade.py). Palavras do perfil que também são
+    # inglês comum ("feature requests", "monitoring") dão falso positivo quando procuradas no texto.
+    idiomas = {"English", "Portuguese", "Requests", "monitoring", "mentoring", "code review", "proxies", "documentation"}
+    vg, st_gh = greenhouse()
+    vh, st_git = github()
+    vagas = []
+    for v in vg + vh:
+        comuns = [h for h in em_comum(perfil["habilidades"], v["texto"].lower()) if h not in idiomas]
+        vagas.append({**{k: v[k] for k in ("fonte", "empresa", "titulo", "local", "url", "data")},
+                      "da_area": bool(AREA.search(v["titulo"])), "em_comum": comuns,
+                      "nota": round(sum(peso(h) for h in comuns), 1)})
+    vagas.sort(key=lambda r: -r["nota"])
+    dados = {"buscado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "status": {"greenhouse": st_gh, "github": st_git}, "janela_github_dias": JANELA_DIAS, "vagas": vagas}
+    Path(saida).parent.mkdir(parents=True, exist_ok=True)
+    Path(saida).write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+    return {"greenhouse": st_gh, "github": st_git, "vagas": len(vagas), "da_area": sum(r["da_area"] for r in vagas)}
+
+
+if __name__ == "__main__":
+    print(json.dumps(main(*sys.argv[1:4]), ensure_ascii=False, indent=1))

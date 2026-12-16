@@ -17,6 +17,9 @@ def gerar(origem: str, destino: str) -> Path:
     foco = Path(origem).with_name("foco_himalayas.json")  # analise.busca_foco, se existir
     if foco.exists():
         dados["foco"] = json.loads(foco.read_text(encoding="utf-8"))
+    ampla = Path(origem).with_name("busca_ampla.json")  # analise.busca_ampla, se existir
+    if ampla.exists():
+        dados["ampla"] = json.loads(ampla.read_text(encoding="utf-8"))
     # "</" dentro de <script> fecharia a tag; escapar mantém o JSON igual ao ler
     bruto = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = MODELO.read_text(encoding="utf-8").replace("__DADOS__", bruto)
