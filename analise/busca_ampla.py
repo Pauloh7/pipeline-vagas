@@ -34,8 +34,11 @@ GREENHOUSE = {
     "arco": "Arco Educação", "btgpactual": "BTG Pactual", "stone": "Stone", "c6bank": "C6 Bank",
     "xpinc": "XP Inc.", "quintoandar": "QuintoAndar", "inter": "Inter", "gympass": "Wellhub (Gympass)",
     "ebanx": "EBANX", "vtex": "VTEX", "jusbrasil": "Jusbrasil", "wildlifestudios": "Wildlife Studios",
-    "blip": "Blip", "rdstation": "RD Station",
+    "blip": "Blip", "rdstation": "RD Station", "mobiauto": "Mobiauto",
 }
+# Empresas brasileiras ou da América Latina que usam outros ATS (conferido pelo local das vagas em 16/12/2026).
+ASHBY = {"nubank": "Nubank", "belvo": "Belvo"}
+LEVER = {"kavak": "Kavak"}
 # Repositórios com atividade em 2026; issues mais velhas que JANELA_DIAS ficam de fora.
 GITHUB = ["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas", "CocoaHeadsBrasil/vagas", "datascience-br/vagas"]
 JANELA_DIAS = 120
@@ -73,6 +76,35 @@ def greenhouse() -> tuple[list[dict], dict]:
                 "data": (j.get("updated_at") or "")[:10], "texto": _texto(j.get("content")),
             })
         time.sleep(0.5)
+    return vagas, status
+
+
+def outros_ats() -> tuple[list[dict], dict]:
+    vagas, status = [], {}
+    for token, nome in ASHBY.items():
+        try:
+            jobs = _get(f"https://api.ashbyhq.com/posting-api/job-board/{token}")["jobs"]
+        except (urllib.error.HTTPError, KeyError) as e:
+            status[token] = f"erro: {e}"
+            continue
+        status[token] = len(jobs)
+        for j in jobs:
+            vagas.append({"fonte": "ashby", "empresa": nome, "titulo": j.get("title", ""), "local": j.get("location") or "",
+                          "url": j.get("jobUrl"), "data": (j.get("publishedAt") or "")[:10],
+                          "texto": _texto(j.get("descriptionHtml") or j.get("descriptionPlain"))})
+    for token, nome in LEVER.items():
+        try:
+            jobs = _get(f"https://api.lever.co/v0/postings/{token}?mode=json")
+        except urllib.error.HTTPError as e:
+            status[token] = f"erro HTTP {e.code}"
+            continue
+        status[token] = len(jobs)
+        for j in jobs:
+            texto = (j.get("description") or "") + " " + " ".join((l.get("content") or "") for l in j.get("lists") or [])
+            vagas.append({"fonte": "lever", "empresa": nome, "titulo": j.get("text", ""),
+                          "local": (j.get("categories") or {}).get("location") or "", "url": j.get("hostedUrl"),
+                          "data": datetime.fromtimestamp(j["createdAt"] / 1000, timezone.utc).date().isoformat() if j.get("createdAt") else "",
+                          "texto": _texto(texto)})
     return vagas, status
 
 
@@ -124,9 +156,11 @@ def main(db: str, caminho_perfil: str, saida: str) -> dict:
     # inglês comum ("feature requests", "monitoring") dão falso positivo quando procuradas no texto.
     idiomas = {"English", "Portuguese", "Requests", "monitoring", "mentoring", "code review", "proxies", "documentation"}
     vg, st_gh = greenhouse()
+    vo, st_outros = outros_ats()
+    st_gh.update(st_outros)
     vh, st_git = github()
     vagas = []
-    for v in vg + vh:
+    for v in vg + vo + vh:
         comuns = [h for h in em_comum(perfil["habilidades"], v["texto"].lower()) if h not in idiomas]
         vagas.append({**{k: v[k] for k in ("fonte", "empresa", "titulo", "local", "url", "data")},
                       "da_area": bool(AREA.search(v["titulo"])), "em_comum": comuns,
