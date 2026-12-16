@@ -1,0 +1,141 @@
+[
+ {
+  "chave_grupo": "7804cbc34ab09945865b56e0fa6e4dc5",
+  "titulo": "Seasonal Retail Sales Associate",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": [
+   "cash register"
+  ]
+ },
+ {
+  "chave_grupo": "2564650e3a625b62ce40689bc7040e7a",
+  "titulo": "Retail Key Holder",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": 1,
+  "habilidades": [
+   "cash handling",
+   "inventory management",
+   "cash register",
+   "scanners",
+   "basic math"
+  ]
+ },
+ {
+  "chave_grupo": "f1f6eb5fc5b757d72834d8adb21dadd6",
+  "titulo": "Chauffeur / Convoyeur",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": []
+ },
+ {
+  "chave_grupo": "ccb5180d4a8fc233e05fdfc7e1b9aefc",
+  "titulo": "Software Engineer, Financial Engineering",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": 5,
+  "habilidades": [
+   "API design",
+   "data modeling",
+   "storage systems",
+   "transactional workflows",
+   "event-driven architecture",
+   "distributed systems",
+   "observability",
+   "payments",
+   "billing",
+   "reconciliation"
+  ]
+ },
+ {
+  "chave_grupo": "fb76ab6466d5c2e9af65567fc408d439",
+  "titulo": "Data Engineer, Core Experimentation",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": 3,
+  "habilidades": [
+   "Python",
+   "Scala",
+   "Java",
+   "Hadoop",
+   "Flink",
+   "HDFS",
+   "S3",
+   "Airflow",
+   "Dagster",
+   "Prefect",
+   "Spark",
+   "ETL",
+   "data pipelines",
+   "data warehouse"
+  ]
+ },
+ {
+  "chave_grupo": "eec464a66c4ca51fb73c1e0201610536",
+  "titulo": "Mechanical Engineering Expert",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": 5,
+  "habilidades": [
+   "SolidWorks",
+   "CATIA",
+   "NX",
+   "Creo",
+   "AutoCAD",
+   "ANSYS",
+   "Abaqus",
+   "MATLAB",
+   "ASME",
+   "ASTM",
+   "ISO",
+   "GD&T",
+   "mechanical design",
+   "thermal systems",
+   "large language models"
+  ]
+ },
+ {
+  "chave_grupo": "243032cc43b56e9798a606cad28aa826",
+  "titulo": "Project Manager - AI first venture",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": [
+   "AI tools",
+   "German",
+   "project management"
+  ]
+ },
+ {
+  "chave_grupo": "6888ed08dc123da2386c791518bfeb70",
+  "titulo": "Mental Health Specialist",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": [
+   "CBT",
+   "ACT",
+   "DBT",
+   "PHQ-9",
+   "GAD-7",
+   "measurement-based care",
+   "therapy"
+  ]
+ },
+ {
+  "chave_grupo": "3a4805db447b77f5471425bdbcda61e9",
+  "titulo": "Corporate English Trainer",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": [
+   "English",
+   "teaching",
+   "video conferencing"
+  ]
+ },
+ {
+  "chave_grupo": "264de87cc431272d7cc987a9d89d898b",
+  "titulo": "AI Evaluation Specialist",
+  "senioridade": "not_stated",
+  "anos_experiencia_min": null,
+  "habilidades": [
+   "rubrics",
+   "LLM evaluations"
+  ]
+ }
+]

@@ -47,17 +47,55 @@ def trecho_no_texto(trecho: str | None, texto: str) -> bool:
     return _normalizar(trecho) in _normalizar(texto)
 
 
+# Sufixos que o modelo acrescenta e que não estão no texto ("Embedded Systems Experience").
+_SUFIXOS = re.compile(r"\s+(experience|skills?|knowledge|proficiency|expertise|background|tools?)$", re.I)
+# "&" só separa com espaço em volta: "GD&T" é um nome só.
+_SEPARADORES = re.compile(r"\s*(?:,|;|/|\band\b|\bor\b)\s*|\s+&\s+", re.I)
+# Não são habilidades: têm campo próprio ou são outro tipo de requisito.
+# Carteira de motorista aparece em vários idiomas (permis B, permiso de conducir).
+_NAO_HABILIDADE = re.compile(
+    r"\b(degree|bachelor|master|mba|phd|diploma|ged|years?|licen[cs]e|licencia|background check|"
+    r"driving record|attention to detail|problem[- ]solving|communication|teamwork|self[- ]?starter|"
+    r"permis|permiso|f[uü]hrerschein|carteira de motorista|habilita[cç][aã]o)\b",
+    re.I,
+)
+
+
+def partes_do_nome(nome: str) -> list[str]:
+    """'Python, PyTorch and Hugging Face' -> ['Python', 'PyTorch', 'Hugging Face']."""
+    n = nome.replace("_", " ")
+    n = re.sub(r"\s*\((language|spoken language|programming language|or similar|etc\.?)\)\s*", " ", n, flags=re.I)
+    n = re.sub(r",?\s*etc\.?$", "", n.strip(), flags=re.I)
+    partes = []
+    for p in _SEPARADORES.split(n):
+        p = _SUFIXOS.sub("", p.strip(" .:-"))
+        if p and len(p) <= 60:
+            partes.append(p)
+    return partes
+
+
 def validar(req: Requisitos, texto: str) -> dict:
-    """Separa o que tem evidência no texto do que não tem."""
+    """Separa o que tem evidência no texto do que não tem.
+
+    Cada parte do nome é aceita só se aparece no trecho citado e o trecho está
+    no texto da vaga (exceção: siglas de 1 ou 2 letras, como 'R', 'C', 'Go',
+    precisam aparecer como palavra no trecho).
+    """
     aceitas, rejeitadas, vistas = [], [], set()
     for h in req.skills:
-        ok = trecho_no_texto(h.evidence, texto) and _normalizar(h.skill) in _normalizar(h.evidence)
-        item = {"habilidade": h.skill.strip(), "categoria": h.category, "obrigatoria": h.required, "trecho": h.evidence}
-        if not ok:
-            rejeitadas.append(item)
-        elif _normalizar(h.skill) not in vistas:
-            vistas.add(_normalizar(h.skill))
-            aceitas.append(item)
+        trecho_ok = trecho_no_texto(h.evidence, texto)
+        for parte in partes_do_nome(h.skill):
+            item = {"habilidade": parte, "categoria": h.category, "obrigatoria": h.required, "trecho": h.evidence}
+            if _NAO_HABILIDADE.search(parte):
+                rejeitadas.append({**item, "motivo": "nao_e_habilidade"})
+                continue
+            np_, nt = _normalizar(parte), _normalizar(h.evidence)
+            na_evidencia = re.search(rf"(?<!\w){re.escape(np_)}(?!\w)", nt) is not None
+            if not (trecho_ok and na_evidencia):
+                rejeitadas.append({**item, "motivo": "sem_evidencia"})
+            elif np_ not in vistas:
+                vistas.add(np_)
+                aceitas.append(item)
 
     anos = req.min_years_experience
     anos_ok = None
@@ -66,7 +104,7 @@ def validar(req: Requisitos, texto: str) -> dict:
     return {
         "habilidades": aceitas,
         "habilidades_rejeitadas": rejeitadas,
-        "senioridade": req.seniority,
+        "senioridade_modelo": req.seniority,
         "anos_experiencia_min": anos if anos_ok else None,
         "anos_experiencia_rejeitado": anos if anos_ok is False else None,
         "formacao": req.education,
