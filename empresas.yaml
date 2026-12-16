@@ -1,0 +1,17 @@
+# Boards conferidos em 16/12/2026 (qtd de vagas naquele dia).
+# Board com 0 vagas ou inexistente fica fora; o manifesto de status mostra
+# quando um board daqui passar a falhar.
+ashby:
+  - openai     # 902
+  - ramp       # 185
+  - notion     # 169
+  - cohere     # 125
+  - supabase   # 82
+  - linear     # 32
+  - posthog    # 11
+lever:
+  - gopuff     # 760
+  - palantir   # 311
+  - zoox       # 266
+  - ciandt     # 77 (brasileira)
+  - outreach   # 15
