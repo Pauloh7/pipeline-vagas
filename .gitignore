@@ -9,3 +9,4 @@ armazem/dbt_packages/
 .user.yml
 .tmp_dagster_home*/
 .dagster/
+perfil/

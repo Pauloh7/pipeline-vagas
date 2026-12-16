@@ -1,0 +1,339 @@
+<title>Radar de Vagas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<style>
+/* Layout: cabeçalho com o perfil e os números, filtros fixos, lista de vagas que expande, depois lacunas e vagas de scraping. */
+:root {
+  --papel: #f5f6f4;
+  --superficie: #ffffff;
+  --tinta: #1d2621;
+  --tinta-2: #4f5b55;
+  --linha: #dde2de;
+  --acento: #1f6f5c;
+  --acento-suave: #dcefe8;
+  --tem: #1f6f5c;
+  --tem-fundo: #e3f1ec;
+  --falta: #a3402c;
+  --falta-fundo: #f7e5df;
+  --projeto: #8a5a00;
+  --projeto-fundo: #f6ecd6;
+  --barra: #c9d3cd;
+  --sombra: 0 1px 2px rgba(29, 38, 33, .06);
+  --fonte-titulo: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --fonte-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --fonte-dado: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --papel: #121714;
+    --superficie: #1a211d;
+    --tinta: #e4ebe7;
+    --tinta-2: #9fada6;
+    --linha: #2c3631;
+    --acento: #5fc4a6;
+    --acento-suave: #1f3a31;
+    --tem: #7fd3b8;
+    --tem-fundo: #1d3a30;
+    --falta: #f0957f;
+    --falta-fundo: #3d2520;
+    --projeto: #e7b75a;
+    --projeto-fundo: #3a2e15;
+    --barra: #33403a;
+    --sombra: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --papel: #121714;
+  --superficie: #1a211d;
+  --tinta: #e4ebe7;
+  --tinta-2: #9fada6;
+  --linha: #2c3631;
+  --acento: #5fc4a6;
+  --acento-suave: #1f3a31;
+  --tem: #7fd3b8;
+  --tem-fundo: #1d3a30;
+  --falta: #f0957f;
+  --falta-fundo: #3d2520;
+  --projeto: #e7b75a;
+  --projeto-fundo: #3a2e15;
+  --barra: #33403a;
+  --sombra: none;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.pagina { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { font-family: var(--fonte-titulo); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+h2 { font-size: 22px; }
+p { margin: 0; }
+.rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--tinta-2); font-weight: 600; }
+.dado { font-family: var(--fonte-dado); font-variant-numeric: tabular-nums; }
+.mudo { color: var(--tinta-2); }
+
+/* cabeçalho */
+.topo { display: grid; gap: 18px; }
+.topo .sub { color: var(--tinta-2); max-width: 70ch; }
+.numeros { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.numero { display: grid; gap: 2px; }
+.numero strong { font-family: var(--fonte-dado); font-size: 22px; font-weight: 500; }
+
+/* filtros */
+.filtros {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--papel); padding-block: 12px; border-bottom: 1px solid var(--linha);
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--papel); }
+.campo { display: grid; gap: 4px; }
+.campo label { font-size: 12px; color: var(--tinta-2); }
+input[type="search"], select {
+  font: inherit; color: var(--tinta); background: var(--superficie);
+  border: 1px solid var(--linha); border-radius: 6px; padding: 7px 10px; min-width: 0;
+}
+input[type="search"] { width: min(320px, 100%); }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.contagem { margin-left: auto; font-size: 13px; color: var(--tinta-2); }
+
+/* lista */
+.lista { display: grid; gap: 8px; }
+details.vaga {
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: 8px; box-shadow: var(--sombra);
+}
+details.vaga > summary {
+  list-style: none; cursor: pointer; padding: 12px 14px;
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 14px; align-items: center;
+}
+details.vaga > summary::-webkit-details-marker { display: none; }
+.nota { display: grid; gap: 4px; justify-items: start; }
+.nota .valor { font-family: var(--fonte-dado); font-size: 18px; font-weight: 500; }
+.medidor { width: 56px; height: 5px; background: var(--barra); border-radius: 3px; overflow: hidden; }
+.medidor i { display: block; height: 100%; background: var(--acento); }
+.cargo { min-width: 0; }
+.cargo .titulo { font-weight: 600; overflow-wrap: anywhere; }
+.cargo .empresa { color: var(--tinta-2); font-size: 14px; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
+.etiqueta { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linha); color: var(--tinta-2); white-space: nowrap; }
+.etiqueta.local-brasil { border-color: var(--acento); color: var(--acento); }
+.corpo { padding: 0 14px 14px 92px; display: grid; gap: 12px; }
+.grupo-hab { display: grid; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; padding: 2px 8px; border-radius: 4px; }
+.chip.tem { background: var(--tem-fundo); color: var(--tem); }
+.chip.falta { background: var(--falta-fundo); color: var(--falta); }
+.chip.desejavel { background: transparent; color: var(--tinta-2); border: 1px dashed var(--linha); }
+.chip.projeto { background: var(--projeto-fundo); color: var(--projeto); }
+.fatos { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--tinta-2); }
+.fatos a { color: var(--acento); font-weight: 600; }
+.vazio { padding: 24px; text-align: center; color: var(--tinta-2); border: 1px dashed var(--linha); border-radius: 8px; }
+
+/* lacunas */
+.duas { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.lacunas { display: grid; gap: 6px; }
+.lacuna { display: grid; grid-template-columns: 150px 1fr 34px; gap: 10px; align-items: center; font-size: 14px; }
+.lacuna .nome { overflow-wrap: anywhere; }
+.lacuna .trilha { height: 10px; background: var(--barra); border-radius: 2px; overflow: hidden; }
+.lacuna .trilha i { display: block; height: 100%; background: var(--falta); }
+.lacuna.coberta .trilha i { background: var(--projeto); }
+.lacuna .n { font-family: var(--fonte-dado); font-variant-numeric: tabular-nums; text-align: right; color: var(--tinta-2); }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--tinta-2); }
+.legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.nota-texto { display: grid; gap: 10px; color: var(--tinta-2); font-size: 14px; max-width: 65ch; }
+.nota-texto strong { color: var(--tinta); }
+
+/* tabela de scraping */
+.tabela { overflow-x: auto; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+th { font-size: 12px; color: var(--tinta-2); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td a { color: var(--acento); }
+
+@media (max-width: 760px) {
+  .duas { grid-template-columns: 1fr; }
+  details.vaga > summary { grid-template-columns: 56px 1fr; }
+  .etiquetas { grid-column: 1 / -1; justify-content: start; }
+  .corpo { padding-left: 14px; }
+  .lacuna { grid-template-columns: 110px 1fr 30px; }
+  .contagem { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="pagina">
+  <header class="topo">
+    <span class="rotulo">Vagas cruzadas com o seu currículo</span>
+    <h1 id="titulo-perfil">Radar de Vagas</h1>
+    <p class="sub" id="sub-perfil"></p>
+    <div class="numeros" id="numeros"></div>
+  </header>
+
+  <section aria-labelledby="h-vagas" style="display:grid; gap:12px;">
+    <h2 id="h-vagas">Vagas que aceitam quem está no Brasil</h2>
+    <div class="filtros" role="search">
+      <div class="campo"><label for="f-texto">Buscar cargo, empresa ou habilidade</label>
+        <input type="search" id="f-texto" placeholder="ex.: data engineer, AWS, CI&amp;T"></div>
+      <div class="campo"><label for="f-local">Local</label>
+        <select id="f-local">
+          <option value="todos">Brasil e remoto sem país</option>
+          <option value="brasil">Só os que aceitam o Brasil</option>
+          <option value="remoto_pais_nao_informado">Só remoto sem país informado</option>
+        </select></div>
+      <div class="campo"><label for="f-sen">Senioridade no título</label>
+        <select id="f-sen">
+          <option value="todas">Todas</option>
+          <option value="senior">Senior</option>
+          <option value="mid">Pleno / Mid</option>
+          <option value="junior">Júnior</option>
+          <option value="not_stated">Não informada</option>
+        </select></div>
+      <div class="campo"><label for="f-ordem">Ordenar por</label>
+        <select id="f-ordem">
+          <option value="nota">Nota de compatibilidade</option>
+          <option value="tem">Mais habilidades em comum</option>
+          <option value="data">Publicação mais recente</option>
+        </select></div>
+      <span class="contagem" id="contagem" aria-live="polite"></span>
+    </div>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section aria-labelledby="h-lacunas" style="display:grid; gap:14px;">
+    <h2 id="h-lacunas">O que mais falta nessas vagas</h2>
+    <div class="duas">
+      <div style="display:grid; gap:10px;">
+        <div class="legenda">
+          <span style="--c: var(--falta)">não está no currículo</span>
+          <span style="--c: var(--projeto)">coberto pelo projeto pipeline-vagas</span>
+        </div>
+        <div class="lacunas" id="lacunas"></div>
+        <p class="mudo" style="font-size:13px;">Habilidades obrigatórias ausentes do currículo, contadas por número de empresas nas vagas da lista acima.</p>
+      </div>
+      <div class="nota-texto" id="metodo"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-scraping" style="display:grid; gap:12px;">
+    <h2 id="h-scraping">Vagas que pedem scraping ou crawling</h2>
+    <p class="mudo" id="sub-scraping"></p>
+    <div class="tabela"><table>
+      <thead><tr><th>Nota</th><th>Cargo e empresa</th><th>Local</th><th>Senioridade</th><th>Em comum</th></tr></thead>
+      <tbody id="scraping"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<script type="application/json" id="dados">__DADOS__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("dados").textContent);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const SEN = { senior: "Senior", mid: "Pleno", junior: "Júnior", lead: "Lead", manager: "Gestão", director: "Diretoria", intern: "Estágio", not_stated: "Não informada" };
+  const LOCAL = { brasil: "Aceita o Brasil", remoto_pais_nao_informado: "Remoto, país não informado", fora: "Fora do Brasil" };
+  const MOD = { remoto: "Remoto", hibrido: "Híbrido", presencial: "Presencial", nao_informado: "Modalidade não informada" };
+  const fmt = (n) => new Intl.NumberFormat("pt-BR").format(n);
+  const data = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString("pt-BR") : "sem data";
+  const salario = (s) => {
+    if (!s) return null;
+    const v = (x) => x == null ? "?" : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(x);
+    const per = { ano: "/ano", mes: "/mês", hora: "/hora", semana: "/semana", dia: "/dia", quinzena: "/quinzena" }[s.periodo] || "";
+    return `${s.moeda || ""} ${v(s.min)}–${v(s.max)}${per}`.trim();
+  };
+
+  // cabeçalho
+  const P = D.perfil, T = D.totais;
+  $("sub-perfil").textContent = `${P.titulo}. ${P.anos}+ anos de experiência. Busca: ${P.busca}. Perfil montado com ${P.habilidades.length} habilidades do currículo de 10/12/2026.`;
+  $("numeros").innerHTML = [
+    ["Vagas com requisitos extraídos", T.vagas_com_requisitos],
+    ["Aceitam o Brasil ou remoto sem país", T.elegiveis_local_senioridade_anos],
+    [`Com ${T.min_em_comum}+ habilidades em comum`, T.elegiveis],
+    ["Pedem scraping ou crawling", D.vagas_scraping.length],
+  ].map(([r, n]) => `<div class="numero"><span class="rotulo">${esc(r)}</span><strong>${fmt(n)}</strong></div>`).join("");
+
+  // lista
+  const chips = (itens, cls) => itens.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("");
+  function cartao(r) {
+    const proj = new Set(r.falta_coberta_pelo_projeto);
+    const faltaObr = r.falta_obrigatoria.filter((x) => !proj.has(x));
+    const faltaProj = r.falta_obrigatoria.filter((x) => proj.has(x)).concat(r.falta_desejavel.filter((x) => proj.has(x)));
+    const faltaDes = r.falta_desejavel.filter((x) => !proj.has(x));
+    const sal = salario(r.salario);
+    const nota = Math.round(r.nota * 100);
+    return `<details class="vaga">
+      <summary>
+        <span class="nota"><span class="valor">${nota}</span><span class="medidor" aria-hidden="true"><i style="width:${Math.min(100, nota * 2)}%"></i></span></span>
+        <span class="cargo"><span class="titulo">${esc(r.titulo)}</span><br><span class="empresa">${esc(r.empresa)}</span></span>
+        <span class="etiquetas">
+          <span class="etiqueta ${r.local === "brasil" ? "local-brasil" : ""}">${esc(LOCAL[r.local])}</span>
+          <span class="etiqueta">${esc(SEN[r.senioridade] || r.senioridade)}</span>
+          <span class="etiqueta">${r.tem.length} em comum</span>
+        </span>
+      </summary>
+      <div class="corpo">
+        <div class="grupo-hab"><span class="rotulo">Você já tem</span><div class="chips">${chips(r.tem, "tem")}</div></div>
+        ${faltaObr.length ? `<div class="grupo-hab"><span class="rotulo">Falta, obrigatório</span><div class="chips">${chips(faltaObr, "falta")}</div></div>` : ""}
+        ${faltaProj.length ? `<div class="grupo-hab"><span class="rotulo">Falta no currículo, coberto pelo projeto</span><div class="chips">${chips(faltaProj, "projeto")}</div></div>` : ""}
+        ${faltaDes.length ? `<div class="grupo-hab"><span class="rotulo">Falta, desejável</span><div class="chips">${chips(faltaDes, "desejavel")}</div></div>` : ""}
+        <div class="fatos">
+          <span>${esc(MOD[r.modalidade] || r.modalidade)}</span>
+          ${r.anos_min != null ? `<span>Mínimo de ${r.anos_min} anos</span>` : ""}
+          ${sal ? `<span class="dado">${esc(sal)}</span>` : ""}
+          <span>Publicada em ${data(r.publicado)}</span>
+          <span>Fonte: ${esc((r.fontes || []).join(", "))}</span>
+          <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir a vaga</a>
+        </div>
+      </div>
+    </details>`;
+  }
+  const busca = (r) => [r.titulo, r.empresa, ...r.tem, ...r.falta_obrigatoria, ...r.falta_desejavel].join(" ").toLowerCase();
+  const INDICE = D.vagas.map((r) => [r, busca(r)]);
+  function render() {
+    const t = $("f-texto").value.trim().toLowerCase();
+    const l = $("f-local").value, s = $("f-sen").value, o = $("f-ordem").value;
+    let v = INDICE.filter(([r, b]) => (l === "todos" || r.local === l) && (s === "todas" || r.senioridade === s) && (!t || b.includes(t))).map(([r]) => r);
+    if (o === "tem") v.sort((a, b) => b.tem.length - a.tem.length || b.nota - a.nota);
+    else if (o === "data") v.sort((a, b) => (b.publicado || "").localeCompare(a.publicado || ""));
+    else v.sort((a, b) => b.nota - a.nota);
+    $("contagem").textContent = `${fmt(v.length)} de ${fmt(D.vagas.length)} vagas`;
+    $("lista").innerHTML = v.length ? v.map(cartao).join("") : `<div class="vazio">Nenhuma vaga com esses filtros. Limpe a busca ou escolha outro local.</div>`;
+  }
+  ["f-texto", "f-local", "f-sen", "f-ordem"].forEach((id) => $(id).addEventListener("input", render));
+  render();
+
+  // lacunas
+  const maxE = Math.max(1, ...D.lacunas.map((x) => x.empresas));
+  $("lacunas").innerHTML = D.lacunas.slice(0, 20).map((x) =>
+    `<div class="lacuna ${x.coberta_pelo_projeto ? "coberta" : ""}" title="${x.vagas} vagas, ${x.empresas} empresas">
+      <span class="nome">${esc(x.habilidade)}</span>
+      <span class="trilha"><i style="width:${(x.empresas / maxE) * 100}%"></i></span>
+      <span class="n">${x.empresas}</span>
+    </div>`).join("");
+  $("metodo").innerHTML = `
+    <p><strong>Como a nota é calculada.</strong> Cada habilidade da vaga pesa pela raridade entre as empresas da base: "Python", pedido por centenas delas, pesa menos que "curl_cffi". Obrigatória pesa o dobro da desejável. A nota é o peso do que você tem dividido pelo peso total da vaga, com uma suavização que impede que vagas com poucas habilidades extraídas fiquem no topo. Idiomas não contam a favor.</p>
+    <p><strong>O que entra na lista.</strong> Vagas que aceitam o Brasil (ou remotas sem país informado), sem nível de gestão, diretoria ou estágio no título, com mínimo de até ${P.anos} anos e com pelo menos ${T.min_em_comum} habilidades em comum.</p>
+    <p><strong>Limite da base.</strong> As vagas vêm de 18 empresas no Ashby e no Lever e do Himalayas, coletadas em 16/12/2026. Essa amostra tem poucas vagas de aquisição de dados: só ${D.vagas_scraping.length} pedem scraping ou crawling, listadas abaixo. A nota mede quanto você cobre de cada vaga, não a sua chance.</p>
+    <p><strong>Vagas remotas sem país informado</strong> são do Ashby e do Lever e muitas vezes exigem residência nos EUA ou na Europa sem dizer no campo de local. Confira na descrição.</p>`;
+
+  // scraping
+  $("sub-scraping").textContent = `Todas as vagas da base que pedem scraping, crawling, Selenium, Scrapy, BeautifulSoup ou Playwright, em qualquer local e senioridade. ${D.vagas_scraping.filter((r) => r.local !== "fora").length} delas aceitam o Brasil ou são remotas sem país.`;
+  $("scraping").innerHTML = D.vagas_scraping.map((r) => `<tr>
+    <td class="dado">${Math.round(r.nota * 100)}</td>
+    <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo)}</a><br><span class="mudo">${esc(r.empresa)}</span></td>
+    <td>${esc(LOCAL[r.local])}${r.pais ? ` <span class="mudo">(${esc(r.pais)})</span>` : ""}</td>
+    <td>${esc(SEN[r.senioridade] || r.senioridade)}</td>
+    <td class="dado">${r.tem.length}</td></tr>`).join("");
+})();
+</script>
