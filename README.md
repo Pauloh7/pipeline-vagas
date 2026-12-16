@@ -166,7 +166,7 @@ coleta/{ashby,lever,himalayas,himalayas_empresa}  (Scrapy)
 - Os modelos de staging que leem arquivos (JSONL da coleta e da extração) estão ligados aos assets Python por `orquestracao.definitions.Tradutor`.
 - O protobuf está fixado abaixo da 7 e o `grpcio-health-checking` na 1.80.1: o dbt-core 1.12 exige protobuf < 7, e o `grpcio-health-checking` 1.86 que o Dagster instala exige protobuf ≥ 7.35 (conferido em 16/12/2026).
 
-**Limite:** a chave da vaga é a menor `chave_vaga` do grupo. Um anúncio novo pode mudar essa chave, e então a extração daquela vaga é refeita (a vaga volta a `pendente`).
+**Chave da vaga estável:** a cada execução, o grupo herda a chave anterior que a maioria dos seus anúncios tinha (`deduplicacao.agrupamento.estabilizar`). Assim, um anúncio novo não muda a chave e não obriga a refazer a extração paga. O representante da vaga (`fct_vaga.chave_representante`) é escolhido à parte: anúncio do ATS antes do Himalayas, depois a menor chave.
 
 ### Comportamento das APIs (conferido em 16/12/2026)
 

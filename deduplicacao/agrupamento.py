@@ -121,3 +121,35 @@ def agrupar(anuncios: list[Anuncio]):
     for d in decisoes:
         mapa[d["chave_h"]] = d["grupo_ats"] if d["decisao"] == "mesma_vaga" else d["chave_h"]
     return mapa, decisoes
+
+
+def estabilizar(mapa_novo: dict[str, str], mapa_antigo: dict[str, str]) -> dict[str, str]:
+    """Troca as chaves dos grupos novos pelas da execução anterior, quando dá.
+
+    Sem isso a chave de uma vaga (a menor chave_vaga do grupo) muda quando
+    entra um anúncio de chave menor, e a extração da vaga é refeita e paga
+    de novo. Regra: cada grupo novo herda a chave antiga que a maioria dos
+    seus anúncios tinha; grupos maiores escolhem primeiro; chave antiga já
+    usada por outro grupo (grupo que se dividiu) não é repetida, e o grupo
+    fica com a menor chave_vaga dele ou, se essa também já estiver em uso,
+    com uma derivada dela.
+    """
+    import hashlib
+    from collections import Counter, defaultdict
+
+    membros: dict[str, list[str]] = defaultdict(list)
+    for anuncio, grupo in mapa_novo.items():
+        membros[grupo].append(anuncio)
+
+    usadas: set[str] = set()
+    troca: dict[str, str] = {}
+    for grupo, anuncios in sorted(membros.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        votos = Counter(mapa_antigo[a] for a in anuncios if a in mapa_antigo)
+        escolhida = next((k for k, _ in sorted(votos.items(), key=lambda kv: (-kv[1], kv[0])) if k not in usadas), None)
+        if escolhida is None:
+            escolhida = min(anuncios)
+            if escolhida in usadas:
+                escolhida = hashlib.md5(f"grupo|{escolhida}".encode()).hexdigest()
+        usadas.add(escolhida)
+        troca[grupo] = escolhida
+    return {a: troca[g] for a, g in mapa_novo.items()}

@@ -54,3 +54,11 @@ models:
         data_tests: [unique, not_null]
       - name: qtd_anuncios
         data_tests: [not_null]
+      - name: chave_representante
+        description: Anúncio cujos campos e texto representam a vaga (ATS antes do Himalayas, depois a menor chave).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_anuncio_vaga')
+                field: chave_vaga

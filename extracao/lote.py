@@ -42,7 +42,7 @@ def _vagas(db: str) -> dict[str, tuple[str, str]]:
         linhas = con.sql(
             """
             select v.chave_grupo, a.titulo, coalesce(a.descricao_texto, '')
-            from main.fct_vaga v join main.int_vaga_unificada a on a.chave_vaga = v.chave_grupo
+            from main.fct_vaga v join main.int_vaga_unificada a on a.chave_vaga = v.chave_representante
             order by v.chave_grupo
             """
         ).fetchall()

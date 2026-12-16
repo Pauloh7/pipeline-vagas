@@ -63,7 +63,8 @@ def main():
     tot = {"gabarito": 0, "encontradas": 0, "itens": 0, "itens_certos": 0, "anos_ok": 0, "senioridade_ok": 0, "erros": 0}
     for g in gabarito:
         titulo, texto = con.sql(
-            "select titulo, descricao_texto from main.int_vaga_unificada where chave_vaga = ?", params=[g["chave_grupo"]]
+            "select a.titulo, a.descricao_texto from main.fct_vaga v join main.int_vaga_unificada a "
+            "on a.chave_vaga = v.chave_representante where v.chave_grupo = ?", params=[g["chave_grupo"]]
         ).fetchall()[0]
         try:
             req, meta = extrair_provedor(titulo, texto)

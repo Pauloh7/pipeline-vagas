@@ -64,7 +64,7 @@ def main(argv=None):
         """
         select v.chave_grupo, a.titulo, coalesce(a.descricao_texto, '') as texto
         from main.fct_vaga v
-        join main.int_vaga_unificada a on a.chave_vaga = v.chave_grupo
+        join main.int_vaga_unificada a on a.chave_vaga = v.chave_representante
         order by v.chave_grupo
         """
     ).fetchall()

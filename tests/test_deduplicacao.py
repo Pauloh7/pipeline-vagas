@@ -123,3 +123,30 @@ def test_ats_mesmo_titulo_pais_e_texto_viram_um_grupo():
     ]
     mapa, _ = agrupar(an)
     assert mapa["a1"] == mapa["a2"] != mapa["a3"]
+
+
+def test_estabilizar_mantem_chave_quando_entra_anuncio_de_chave_menor():
+    from deduplicacao.agrupamento import estabilizar
+    antigo = {"b": "b", "c": "b", "x": "x"}
+    novo = {"a": "a", "b": "a", "c": "a", "x": "x"}  # "a" entrou no grupo de b e c
+    assert estabilizar(novo, antigo) == {"a": "b", "b": "b", "c": "b", "x": "x"}
+
+
+def test_estabilizar_grupo_dividido_nao_repete_chave():
+    from deduplicacao.agrupamento import estabilizar
+    antigo = {"b": "b", "c": "b", "d": "b"}
+    novo = {"b": "b", "c": "b", "d": "d"}  # d saiu do grupo
+    r = estabilizar(novo, antigo)
+    assert r["b"] == r["c"] == "b" and r["d"] != "b"
+
+
+def test_estabilizar_sem_historico_usa_a_menor_chave():
+    from deduplicacao.agrupamento import estabilizar
+    assert estabilizar({"a": "a", "b": "a"}, {}) == {"a": "a", "b": "a"}
+
+
+def test_estabilizar_idempotente():
+    from deduplicacao.agrupamento import estabilizar
+    novo = {"a": "a", "b": "a", "c": "c"}
+    um = estabilizar(novo, {})
+    assert estabilizar(novo, um) == um
