@@ -62,15 +62,17 @@ select
     end as periodo_salario,
     to_timestamp(cast(payload ->> 'createdAt' as bigint) / 1000.0) as publicado_em,
     payload ->> 'hostedUrl' as url,
-    concat_ws(
+    nullif(trim(concat_ws(
         chr(10) || chr(10),
-        payload ->> 'descriptionPlain',
-        list_aggregate(
-            list_transform(listas, lambda l: l.text || chr(10) || regexp_replace(l.content, '<[^>]+>', ' ', 'g')),
+        -- sempre do HTML: o descriptionPlain às vezes traz só o opening (ex. CI&T)
+        -- ou vem vazio (tsmg, zoox), com o corpo só no HTML
+        nullif({{ html_para_texto("payload ->> 'description'") }}, ''),
+        nullif(trim(list_aggregate(
+            list_transform(listas, lambda l: trim(coalesce(l.text, '') || chr(10) || {{ html_para_texto('l.content') }})),
             'string_agg', chr(10) || chr(10)
-        ),
-        payload ->> 'additionalPlain'
-    ) as descricao_texto,
+        )), ''),
+        nullif({{ html_para_texto("payload ->> 'additional'") }}, '')
+    )), '') as descricao_texto,
     primeira_coleta_em,
     ultima_coleta_em,
     qtd_coletas

@@ -56,7 +56,7 @@ select
     end as periodo_salario,
     to_timestamp(cast(payload ->> 'pubDate' as bigint)) as publicado_em,
     payload ->> 'guid' as url,
-    regexp_replace(payload ->> 'description', '<[^>]+>', ' ', 'g') as descricao_texto,
+    nullif({{ html_para_texto("payload ->> 'description'") }}, '') as descricao_texto,
     payload ->> 'companyName' as empresa_nome_fonte,
     to_timestamp(cast(payload ->> 'expiryDate' as bigint)) as expira_em,
     primeira_coleta_em,
