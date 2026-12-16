@@ -11,6 +11,7 @@ Coleta vagas de várias fontes, junta a mesma vaga vinda de fontes diferentes, e
 | 3 | Deduplicação: anúncios → vagas, dentro do ATS e entre ATS e Himalayas | Python + dbt | feita |
 | 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Claude Haiku 5.5 (Batch API); Llama 3.1 8B local como alternativa | feita |
 | 5 | Orquestração (assets, agenda diária, checagens) | Dagster | feita |
+| 6 | Cruzamento de um currículo com as vagas e página de resultado | DuckDB + HTML | feita |
 
 ## Coleta
 
@@ -170,6 +171,27 @@ coleta/{ashby,lever,himalayas,himalayas_empresa}  (Scrapy)
 - O protobuf está fixado abaixo da 7 e o `grpcio-health-checking` na 1.80.1: o dbt-core 1.12 exige protobuf < 7, e o `grpcio-health-checking` 1.86 que o Dagster instala exige protobuf ≥ 7.35 (conferido em 16/12/2026).
 
 **Chave da vaga estável:** a cada execução, o grupo herda a chave anterior que a maioria dos seus anúncios tinha (`deduplicacao.agrupamento.estabilizar`). Assim, um anúncio novo não muda a chave e não obriga a refazer a extração paga. O representante da vaga (`fct_vaga.chave_representante`) é escolhido à parte: anúncio do ATS antes do Himalayas, depois a menor chave.
+
+## Radar de vagas (cruzamento com um currículo)
+
+```
+# perfil/perfil.json (fora do git): habilidades, anos de experiência, senioridades aceitas, país
+.venv/Scripts/python -m analise.compatibilidade data/vagas.duckdb perfil/perfil.json data/analise/compatibilidade.json
+.venv/Scripts/python -m analise.busca_foco perfil/perfil.json data/analise/foco_himalayas.json   # opcional
+.venv/Scripts/python -m analise.gerar_pagina data/analise/compatibilidade.json data/analise/radar_vagas.html
+```
+
+Nada aqui chama API paga.
+
+- **Nota de cada vaga:** peso das habilidades da vaga que o perfil tem ÷ (peso de todas + suavização).
+  - O peso é a raridade da habilidade entre as empresas, `log(E / empresas que pedem)`. Habilidade obrigatória pesa 1 e desejável pesa 0,5.
+  - A suavização impede que uma vaga com 3 habilidades genéricas fique acima de vagas com 12 em comum.
+  - Idiomas não contam a favor.
+- **Filtros:** local (aceita o país do perfil ou é remota sem país), senioridade pelo título, anos mínimos e pelo menos 3 habilidades em comum.
+- **Lacunas:** habilidades obrigatórias que faltam no perfil, contadas por empresa entre as 300 vagas de maior nota.
+- **Busca direta (`busca_foco`):** consulta a busca do Himalayas por termos de uma área (aqui, scraping e crawling) e conta as habilidades do perfil no texto da vaga, sem extração por modelo. Existe porque a amostra de boards pode não ter vagas da área: em 16/12/2026, nenhuma das 39 vagas que pediam scraping era de scraping.
+
+A página gerada embute o perfil e fica em `data/`, fora do git.
 
 ### Comportamento das APIs (conferido em 16/12/2026)
 
