@@ -8,7 +8,7 @@ Coleta vagas de várias fontes, junta a mesma vaga vinda de fontes diferentes, e
 |---|-------|------------|--------|
 | 1 | Coleta bruta (Ashby, Lever, Himalayas) | Scrapy → JSONL em `data/raw` | feita |
 | 2 | Staging e modelagem (stg → int → marts) | DuckDB + dbt | feita (sem `dim_skill`, que depende da etapa 4) |
-| 3 | Deduplicação entre fontes (empresa + título + local normalizados, blocking + similaridade, avaliação com pares rotulados à mão) | Python/dbt | a fazer |
+| 3 | Deduplicação: anúncios → vagas, dentro do ATS e entre ATS e Himalayas | Python + dbt | feita |
 | 4 | Extração de requisitos (skills, senioridade, salário, remoto) em JSON validado | API do Claude | a fazer |
 | 5 | Orquestração (assets, agenda diária, checagens) | Dagster | a fazer |
 
@@ -53,6 +53,44 @@ Estou no dbt v1 (`dbt-core` + `dbt-duckdb`, Apache 2.0). A v2 também suporta Du
 Valores que o staging não conhece não são encaixados em nenhuma categoria: saem como `desconhecido:<valor>` e reprovam o `accepted_values`. Seed `empresa_board` liga board de ATS à empresa. Salário fica no período original (ano, mês, hora…), sem converter.
 
 Testado com mutação em 16/12/2026: 13 alterações no bruto (modalidade, vínculo e período de salário desconhecidos, dois componentes de salário, mínimo maior que o máximo, título, data e empresa ausentes); cada uma reprovou ao menos um teste.
+
+## Deduplicação
+
+```
+cd armazem && ../.venv/Scripts/dbt build --profiles-dir . --exclude tag:dedup
+cd .. && .venv/Scripts/python -m deduplicacao.executar data/vagas.duckdb
+cd armazem && ../.venv/Scripts/dbt build --profiles-dir . --select tag:dedup
+.venv/Scripts/python -m deduplicacao.avaliar data/vagas.duckdb   # compara com os gabaritos
+.venv/Scripts/python -m pytest tests
+```
+
+**Vaga** = anúncios da mesma empresa com o mesmo título, o mesmo país e o mesmo texto. A tsmg, por exemplo, publica "AI/ML Data Contributor" 78 vezes no Lever, uma por cidade dos EUA, com a mesma descrição, e o Himalayas mostra uma por país. Escolher "o par" entre os 78 não faz sentido, por isso o resultado é um grupo, não um par.
+
+1. **Grupos do ATS:** mesmo board, título normalizado igual, país ISO igual e Jaccard da descrição (trechos de 5 palavras) ≥ 0,9.
+2. **Himalayas:** a vaga procura grupos do ATS da mesma empresa com título igual, título cortado (o Himalayas corta perto de 80 caracteres) ou contido com no máximo 1 palavra a mais, nessa ordem de prioridade. O país do ATS precisa estar na lista de países do Himalayas, e o texto menor precisa estar ≥ 90% contido no maior (mínimo de 10 trechos).
+3. **Decisão:** um grupo compatível → `mesma_vaga`. Mais de um → `ambiguo`, sem juntar nada; é o caso de vagas regionais ("EMEA market") com anúncios em vários países. Nenhum → `sem_par`. Sem descrição de um dos lados não há prova de texto, então não junta.
+
+Por que a nota fuzzy de título não é usada: entre "Data Verification Assistant with Chinese language" e "... with Danish language" ela passa de 0,9, e a palavra diferente é justamente a que distingue as vagas.
+
+Resultado em 16/12/2026: 11.873 anúncios → 9.721 vagas; 332 vagas reúnem Himalayas e ATS (everai 57, tsmg 274, gofluent 1).
+
+**Avaliação** (`deduplicacao/gabarito*.csv`, rotulados por mim lendo os anúncios; revisão humana pendente):
+
+| Gabarito | Anúncios | Precisão | Revocação |
+|---|---|---|---|
+| Aleatório: amostra sorteada, sem os anúncios olhados ao ajustar as regras | 87 (50 pares, 37 sem par) | 1,0 | 1,0 |
+| Difícil: os casos que motivaram as regras | 26 (19 pares, 3 ambíguos, 2 sem prova, 2 indeterminados) | 1,0 | 1,0 |
+
+O gabarito aleatório só tem pares "fáceis": a amostra reflete a distribuição real, e quase todos os pares têm título, país e texto iguais. Por isso existe o difícil. Cada regra reprova pelo menos um caso dele quando é retirada:
+
+| Versão | Aleatório | Difícil |
+|---|---|---|
+| Sem checagem de país | R 0,70 | R 0,79 |
+| Título só por nota fuzzy ≥ 0,9 | R 0,92 | R 0,53 |
+| Sem comparar descrição | — | P 0,90 |
+| Jaccard no lugar da sobreposição | — | R 0,74 |
+
+Limites conhecidos: só 7 empresas aparecem nas duas fontes; nenhum par Ashby × Lever; a mercor tem 790 vagas no Himalayas e nenhuma com par (os conjuntos não se cruzam). A zoox (título "Staff" × "Senior/Staff", texto reescrito) ficou `indeterminado`.
 
 ### Comportamento das APIs (conferido em 16/12/2026)
 

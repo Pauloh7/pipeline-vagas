@@ -21,6 +21,10 @@ models:
       +materialized: table
     marts:
       +materialized: table
+      # dependem de `python -m deduplicacao.executar`: rodar
+      # dbt build --exclude tag:dedup -> deduplicacao -> dbt build --select tag:dedup
+      dedup:
+        +tags: [dedup]
 
 seeds:
   vagas:
