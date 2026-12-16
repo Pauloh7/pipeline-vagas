@@ -39,6 +39,13 @@ GREENHOUSE = {
 # Empresas brasileiras ou da América Latina que usam outros ATS (conferido pelo local das vagas em 16/12/2026).
 ASHBY = {"nubank": "Nubank", "belvo": "Belvo"}
 LEVER = {"kavak": "Kavak"}
+# Achadas pelos links da página de carreiras de cada empresa (16/12/2026). SmartRecruiters: só vagas no
+# Brasil, e o detalhe (com a descrição) só das vagas com título da área, para fazer poucas chamadas.
+SMARTRECRUITERS = {"Experian": "Serasa Experian"}
+WORKABLE = {"bigdatacorp": "BigDataCorp"}
+# Fora: Neoway usa a Gupy (termos proíbem agregar); Semantix usa a InHire, que não tem API pública
+# documentada. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico e
+# ClearSale: o HTML das páginas de carreira não mostrou a plataforma (ou bloqueou o acesso).
 # Repositórios com atividade em 2026; issues mais velhas que JANELA_DIAS ficam de fora.
 GITHUB = ["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas", "CocoaHeadsBrasil/vagas", "datascience-br/vagas"]
 JANELA_DIAS = 120
@@ -105,6 +112,47 @@ def outros_ats() -> tuple[list[dict], dict]:
                           "local": (j.get("categories") or {}).get("location") or "", "url": j.get("hostedUrl"),
                           "data": datetime.fromtimestamp(j["createdAt"] / 1000, timezone.utc).date().isoformat() if j.get("createdAt") else "",
                           "texto": _texto(texto)})
+    for token, nome in SMARTRECRUITERS.items():
+        lista, offset = [], 0
+        try:
+            while True:
+                d = _get(f"https://api.smartrecruiters.com/v1/companies/{token}/postings?country=br&limit=100&offset={offset}")
+                lista += d.get("content", [])
+                offset += 100
+                if offset >= d.get("totalFound", 0) or not d.get("content"):
+                    break
+            if len(lista) != d.get("totalFound"):
+                status[token] = f"erro: lidas {len(lista)} de {d.get('totalFound')}"
+        except urllib.error.HTTPError as e:
+            status[token] = f"erro HTTP {e.code}"
+            continue
+        status.setdefault(token, len(lista))
+        for p in lista:
+            texto, url = "", f"https://jobs.smartrecruiters.com/{token}/{p['id']}"
+            if AREA.search(p.get("name", "")):
+                try:
+                    det = _get(p["ref"])
+                    secoes = (det.get("jobAd") or {}).get("sections", {})
+                    texto = " ".join(_texto((secoes.get(k) or {}).get("text")) for k in ("jobDescription", "qualifications"))
+                    url = det.get("postingUrl") or url
+                    time.sleep(0.2)
+                except urllib.error.HTTPError:
+                    pass
+            loc = p.get("location") or {}
+            vagas.append({"fonte": "smartrecruiters", "empresa": nome, "titulo": p.get("name", ""),
+                          "local": ", ".join(x for x in [loc.get("city"), "remoto" if loc.get("remote") else "", "híbrido" if loc.get("hybrid") else ""] if x),
+                          "url": url, "data": (p.get("releasedDate") or "")[:10], "texto": texto})
+    for token, nome in WORKABLE.items():
+        try:
+            jobs = _get(f"https://apply.workable.com/api/v1/widget/accounts/{token}?details=true").get("jobs", [])
+        except urllib.error.HTTPError as e:
+            status[token] = f"erro HTTP {e.code}"
+            continue
+        status[token] = len(jobs)
+        for j in jobs:
+            vagas.append({"fonte": "workable", "empresa": nome, "titulo": j.get("title", ""),
+                          "local": ", ".join(x for x in [j.get("city"), "remoto" if j.get("telecommuting") else ""] if x),
+                          "url": j.get("url"), "data": j.get("published_on") or "", "texto": _texto(j.get("description"))})
     return vagas, status
 
 

@@ -201,6 +201,8 @@ td a { color: var(--acento); }
           <option value="greenhouse">Só Greenhouse</option>
           <option value="ashby">Só Ashby</option>
           <option value="lever">Só Lever</option>
+          <option value="smartrecruiters">Só SmartRecruiters (Serasa Experian)</option>
+          <option value="workable">Só Workable (BigDataCorp)</option>
           <option value="github">Só GitHub</option>
         </select></div>
       <div class="campo"><label for="a-area">Cargos</label>
@@ -384,11 +386,11 @@ td a { color: var(--acento); }
     const gh = A.status.greenhouse, git = A.status.github;
     const nGh = Object.values(gh).filter((x) => typeof x === "number").reduce((a, b) => a + b, 0);
     const nGit = Object.values(git).filter((x) => typeof x === "number").reduce((a, b) => a + b, 0);
-    $("sub-ampla").textContent = `Coletadas em ${data(A.buscado_em.slice(0, 10))}: ${fmt(nGh)} vagas de ${Object.keys(gh).length} empresas brasileiras e latino-americanas (Greenhouse, Ashby e Lever) e ${fmt(nGit)} vagas abertas nos últimos ${A.janela_github_dias} dias em ${Object.keys(git).length} repositórios de vagas do GitHub. Ordenadas pelo peso das suas habilidades que aparecem no texto, sem extração por modelo. A Gupy não entra: os termos de uso dela proíbem agregar ou copiar as vagas.`;
+    $("sub-ampla").textContent = `Coletadas em ${data(A.buscado_em.slice(0, 10))}: ${fmt(nGh)} vagas de ${Object.keys(gh).length} empresas brasileiras e latino-americanas (Greenhouse, Ashby, Lever, SmartRecruiters e Workable) e ${fmt(nGit)} vagas abertas nos últimos ${A.janela_github_dias} dias em ${Object.keys(git).length} repositórios de vagas do GitHub. Ordenadas pelo peso das suas habilidades que aparecem no texto, sem extração por modelo. A Gupy (onde está a Neoway) não entra: os termos de uso dela proíbem agregar ou copiar as vagas.`;
     const IND = A.vagas.map((r) => [r, [r.titulo, r.empresa, r.local, ...r.em_comum].join(" ").toLowerCase()]);
     const linha = (r) => `<tr>
       <td class="dado">${r.nota.toFixed(0)}</td>
-      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo)}</a><br><span class="mudo">${esc(r.empresa)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", lever: "Lever"})[r.fonte] || r.fonte}</span></td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo)}</a><br><span class="mudo">${esc(r.empresa)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable"})[r.fonte] || r.fonte}</span></td>
       <td>${esc(r.local || "não informado")}</td>
       <td class="dado">${data(r.data)}</td>
       <td><div class="chips">${chips(r.em_comum.slice(0, 12), "tem")}${r.em_comum.length > 12 ? `<span class="chip desejavel">+${r.em_comum.length - 12}</span>` : ""}</div></td></tr>`;
