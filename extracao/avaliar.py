@@ -1,6 +1,6 @@
 """Mede a extração contra gabaritos rotulados à mão.
 
-Uso: python -m extracao.avaliar data/vagas.duckdb extracao/gabarito_ajuste.json [modelo]
+Uso: python -m extracao.avaliar data/vagas.duckdb extracao/gabarito_ajuste.json [ollama|claude]
 
 Habilidade do gabarito encontrada = algum item aceito (depois da checagem de
 evidência) com o mesmo nome normalizado, ou que contém o nome como palavras
@@ -52,7 +52,12 @@ def avaliar_uma(resultado: dict, gab: dict, titulo: str) -> dict:
 
 def main():
     caminho_db, caminho_gab = sys.argv[1], sys.argv[2]
-    modelo = sys.argv[3] if len(sys.argv) > 3 else MODELO
+    provedor = sys.argv[3] if len(sys.argv) > 3 else "ollama"
+    if provedor == "claude":
+        from .claude import extrair as extrair_provedor
+    else:
+        extrair_provedor = extrair
+    custo = 0.0
     gabarito = json.load(open(caminho_gab, encoding="utf-8"))
     con = duckdb.connect(caminho_db, read_only=True)
     tot = {"gabarito": 0, "encontradas": 0, "itens": 0, "itens_certos": 0, "anos_ok": 0, "senioridade_ok": 0, "erros": 0}
@@ -61,7 +66,8 @@ def main():
             "select titulo, descricao_texto from main.int_vaga_unificada where chave_vaga = ?", params=[g["chave_grupo"]]
         ).fetchall()[0]
         try:
-            req, _ = extrair(titulo, texto, modelo=modelo)
+            req, meta = extrair_provedor(titulo, texto)
+            custo += meta.get("custo_usd") or 0
         except ErroExtracao as e:
             tot["erros"] += 1
             print(f"ERRO {g['titulo']}: {e}")
@@ -78,7 +84,8 @@ def main():
     n = len(gabarito)
     print(f"\nTOTAL cobertura {tot['encontradas']}/{tot['gabarito']} = {tot['encontradas'] / tot['gabarito']:.2f}"
           f" | precisão {tot['itens_certos']}/{tot['itens']} = {tot['itens_certos'] / max(1, tot['itens']):.2f}"
-          f" | anos {tot['anos_ok']}/{n} | senioridade {tot['senioridade_ok']}/{n} | erros {tot['erros']}")
+          f" | anos {tot['anos_ok']}/{n} | senioridade {tot['senioridade_ok']}/{n} | erros {tot['erros']}"
+          f" | custo US$ {custo:.4f}")
 
 
 if __name__ == "__main__":
