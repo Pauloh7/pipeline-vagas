@@ -10,6 +10,8 @@ def test_partes_do_nome():
     assert partes_do_nome("Looker, etc.") == ["Looker"]
     assert partes_do_nome("Excel/Sheets") == ["Excel", "Sheets"]
     assert partes_do_nome("GD&T") == ["GD&T"]
+    assert partes_do_nome("pre/post deployment measurement") == ["pre/post deployment measurement"]
+    assert partes_do_nome("CI/CD") == ["CI", "CD"]
     assert partes_do_nome("complex_web_application_platforms") == ["complex web application platforms"]
 
 

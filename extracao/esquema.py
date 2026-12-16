@@ -61,14 +61,20 @@ _NAO_HABILIDADE = re.compile(
 )
 
 
+# Prefixos em que a barra não separa itens: "pre/post deployment" é um nome só.
+_BARRA_DE_PREFIXO = re.compile(r"\b(pre|post|front|back|full|co|in|out|on|off|up|down|inbound|outbound)\s*/\s*(?=\w)", re.I)
+_BARRA_PROTEGIDA = "∕"  # 'division slash', trocada de volta depois do split
+
+
 def partes_do_nome(nome: str) -> list[str]:
     """'Python, PyTorch and Hugging Face' -> ['Python', 'PyTorch', 'Hugging Face']."""
     n = nome.replace("_", " ")
+    n = _BARRA_DE_PREFIXO.sub(lambda m: m.group(1) + _BARRA_PROTEGIDA, n)
     n = re.sub(r"\s*\((language|spoken language|programming language|or similar|etc\.?)\)\s*", " ", n, flags=re.I)
     n = re.sub(r",?\s*etc\.?$", "", n.strip(), flags=re.I)
     partes = []
     for p in _SEPARADORES.split(n):
-        p = _SUFIXOS.sub("", p.strip(" .:-"))
+        p = _SUFIXOS.sub("", p.strip(" .:-")).replace(_BARRA_PROTEGIDA, "/")
         if p and len(p) <= 60:
             partes.append(p)
     return partes

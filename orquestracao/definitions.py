@@ -124,10 +124,18 @@ def dbt_dedup(context: dg.AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()
 
 
-@dg.asset(key=["extracao", "requisitos_jsonl"], deps=["fct_vaga"], group_name="extracao", kinds={"ollama"},
-          description="python -m extracao.executar: requisitos com llama3.1:8b; retoma de onde parou")
+# claude (padrão): Batch API do Claude Haiku 5.5, chave em .env. ollama: llama3.1:8b local, sem custo.
+PROVEDOR_EXTRACAO = os.environ.get("EXTRACAO_PROVEDOR", "claude")
+
+
+@dg.asset(key=["extracao", "requisitos_jsonl"], deps=["fct_vaga"], group_name="extracao",
+          kinds={"anthropic" if PROVEDOR_EXTRACAO == "claude" else "ollama"},
+          description="requisitos das vagas ainda sem extração: Batch API do Claude (padrão) ou llama3.1:8b local")
 def extracao(context: dg.AssetExecutionContext) -> dg.MaterializeResult:
-    _rodar([PYTHON, "-m", "extracao.executar", str(DB)], context)
+    if PROVEDOR_EXTRACAO == "claude":
+        _rodar([PYTHON, "-m", "extracao.lote", "executar", str(DB)], context)
+    else:
+        _rodar([PYTHON, "-m", "extracao.executar", str(DB)], context)
     contagem: dict[str, int] = {}
     for arq in (RAIZ / "data" / "extracao").glob("*.jsonl"):
         for l in arq.read_text(encoding="utf-8").split("\n"):
