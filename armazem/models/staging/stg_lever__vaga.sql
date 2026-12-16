@@ -9,7 +9,9 @@ campos as (
     select
         *,
         payload ->> 'workplaceType' as workplace_type,
-        payload -> 'categories' ->> 'commitment' as commitment,
+        -- minúsculas, '-' vira espaço e espaços repetidos viram um: 'Full-Time' = 'Full time'
+        regexp_replace(lower(replace(payload -> 'categories' ->> 'commitment', '-', ' ')), '\s+', ' ', 'g') as commitment,
+        payload -> 'categories' ->> 'commitment' as commitment_original,
         payload -> 'salaryRange' as salary_range,
         from_json(coalesce(payload -> 'lists', '[]'), '[{"text":"VARCHAR","content":"VARCHAR"}]') as listas
     from base
@@ -33,15 +35,15 @@ select
     'campo_da_fonte' as modalidade_origem,
     case
         when commitment is null then 'nao_informado'
-        when commitment in ('Full-time', 'Full Time', 'Full-Time') then 'integral'
-        when commitment = 'Part Time' then 'meio_periodo'
-        when commitment = 'Full Time/Part Time' then 'integral_ou_meio_periodo'
-        when commitment in ('Internship', 'Internship/Co-op') then 'estagio'
-        when commitment in ('Contract', 'Contractor') then 'contrato'
-        when commitment in ('Temporary', 'Seasonal', 'Fixed-Term') then 'temporario'
+        when commitment in ('full time', 'on the road full time') then 'integral'
+        when commitment in ('part time', 'on the road part time') then 'meio_periodo'
+        when commitment in ('full time/part time', 'full time or part time') then 'integral_ou_meio_periodo'
+        when commitment in ('internship', 'internship/co op') then 'estagio'
+        when commitment in ('contract', 'contractor', 'contract full time', 'contract part time') then 'contrato'
+        when commitment in ('temporary', 'seasonal', 'fixed term') then 'temporario'
         -- 'Homeoffice' (CI&T) descreve o local de trabalho, não o vínculo
-        when commitment = 'Homeoffice' then 'nao_informado'
-        else 'desconhecido:' || commitment
+        when commitment = 'homeoffice' then 'nao_informado'
+        else 'desconhecido:' || commitment_original
     end as tipo_emprego,
     cast(null as varchar[]) as senioridade_fonte,
     case when salary_range is null then 0 else 1 end as qtd_componentes_salario,

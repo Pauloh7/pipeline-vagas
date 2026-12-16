@@ -15,6 +15,7 @@ RAW_DIR = "data/raw"
 EMPRESAS_FILE = "empresas.yaml"
 HIMALAYAS_MAX_PAGINAS = 5  # 20 vagas por página; o feed inteiro tem >100 mil
 
+DOWNLOAD_WARNSIZE = 128 * 1024 * 1024  # o board da tsmg no Lever tem 35 MB
 MEMUSAGE_ENABLED = False  # precisa de psutil no Windows
 FEED_EXPORT_ENCODING = "utf-8"
 REQUEST_FINGERPRINTER_IMPLEMENTATION = "2.7"

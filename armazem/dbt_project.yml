@@ -15,8 +15,10 @@ models:
   vagas:
     staging:
       +materialized: view
+    # tabela: as views de staging leem ../data/raw por caminho relativo e só
+    # resolvem com o diretório atual em armazem/
     intermediate:
-      +materialized: view
+      +materialized: table
     marts:
       +materialized: table
 
