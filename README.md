@@ -203,3 +203,7 @@ A página gerada embute o perfil e fica em `data/`, fora do git.
 - **Ashby** `api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true`: devolve `{"jobs": [...]}`. Board inexistente dá HTTP 404 com corpo `Not Found`.
 - **Lever** `api.lever.co/v0/postings/{board}?mode=json`: devolve uma lista, que pode vir vazia. Board inexistente dá 404 com `{"ok": false, "error": "Document not found"}`.
 - **Himalayas** `himalayas.app/jobs/api?limit=20&cursor=...`: feed geral com `totalCount` acima de 124 mil. O offset está depreciado e o cursor é o caminho indicado (campo `comments` da resposta). O `applicationLink` aponta para o próprio Himalayas, então a deduplicação com Ashby/Lever não pode usar a URL.
+
+## Licença
+
+O código está sob a [licença MIT](LICENSE). Os títulos de vagas nos gabaritos (`deduplicacao/`, `extracao/`) vêm dos anúncios públicos das empresas e não são cobertos pela licença MIT.
