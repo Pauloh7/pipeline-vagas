@@ -35,10 +35,10 @@ GREENHOUSE = {
     "xpinc": "XP Inc.", "quintoandar": "QuintoAndar", "inter": "Inter", "gympass": "Wellhub (Gympass)",
     "ebanx": "EBANX", "vtex": "VTEX", "jusbrasil": "Jusbrasil", "wildlifestudios": "Wildlife Studios",
     "blip": "Blip", "rdstation": "RD Station", "mobiauto": "Mobiauto",
-    "zenrows": "ZenRows",
+    "zenrows": "ZenRows", "fingerprint": "Fingerprint",
 }
 # Empresas brasileiras ou da América Latina que usam outros ATS (conferido pelo local das vagas em 16/12/2026).
-ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl"}
+ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl", "HUMAN": "HUMAN Security"}
 LEVER = {"kavak": "Kavak"}
 # Achadas pelos links da página de carreiras de cada empresa (16/12/2026). SmartRecruiters: só vagas no
 # Brasil, e o detalhe (com a descrição) só das vagas com título da área, para fazer poucas chamadas.
@@ -46,7 +46,8 @@ SMARTRECRUITERS = {"Experian": "Serasa Experian"}
 WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
 # Empresas que vendem scraping, proxies ou busca na web (não são brasileiras): ZenRows (Greenhouse), Apify, Exa e
 # Firecrawl (Ashby), Zyte (Workable). Conferidas em 21/12/2026, todas com vagas abertas e nenhuma no Brasil; entram
-# para avisar quando abrirem uma vaga remota que aceite o país.
+# para avisar quando abrirem uma vaga remota que aceite o país. Empresas de anti-bot (21/12/2026): Fingerprint
+# (Greenhouse; o texto das vagas diz que contrata remoto "from almost any country") e HUMAN Security (Ashby).
 # Fora: Neoway usa a Gupy (termos proíbem agregar); Semantix usa a InHire, que não tem API pública
 # documentada. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico e
 # ClearSale: o HTML das páginas de carreira não mostrou a plataforma (ou bloqueou o acesso).
@@ -54,7 +55,7 @@ WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
 GITHUB = ["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas", "CocoaHeadsBrasil/vagas", "datascience-br/vagas"]
 JANELA_DIAS = 120
 AREA = re.compile(r"dados|data\b|python|back.?end|engenheir|engineer|develop|desenvolv|scrap|crawl|automa|software|etl|"
-                  r"reverse engineer|anti.?bot|"
+                  r"reverse engineer|anti.?bot|bot detection|"
                   r"analytics|plataforma|platform|devops|sre|cloud|integra", re.I)
 
 
