@@ -1,4 +1,4 @@
-"""Vagas de empresas brasileiras na Greenhouse e de repositórios de vagas no GitHub. Sem custo.
+"""Vagas de empresas brasileiras, de empresas que vendem scraping e de repositórios de vagas no GitHub. Sem custo.
 
 Uso: python -m analise.busca_ampla data/vagas.duckdb perfil/perfil.json data/analise/busca_ampla.json
 
@@ -35,14 +35,18 @@ GREENHOUSE = {
     "xpinc": "XP Inc.", "quintoandar": "QuintoAndar", "inter": "Inter", "gympass": "Wellhub (Gympass)",
     "ebanx": "EBANX", "vtex": "VTEX", "jusbrasil": "Jusbrasil", "wildlifestudios": "Wildlife Studios",
     "blip": "Blip", "rdstation": "RD Station", "mobiauto": "Mobiauto",
+    "zenrows": "ZenRows",
 }
 # Empresas brasileiras ou da América Latina que usam outros ATS (conferido pelo local das vagas em 16/12/2026).
-ASHBY = {"nubank": "Nubank", "belvo": "Belvo"}
+ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl"}
 LEVER = {"kavak": "Kavak"}
 # Achadas pelos links da página de carreiras de cada empresa (16/12/2026). SmartRecruiters: só vagas no
 # Brasil, e o detalhe (com a descrição) só das vagas com título da área, para fazer poucas chamadas.
 SMARTRECRUITERS = {"Experian": "Serasa Experian"}
-WORKABLE = {"bigdatacorp": "BigDataCorp"}
+WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
+# Empresas que vendem scraping, proxies ou busca na web (não são brasileiras): ZenRows (Greenhouse), Apify, Exa e
+# Firecrawl (Ashby), Zyte (Workable). Conferidas em 21/12/2026, todas com vagas abertas e nenhuma no Brasil; entram
+# para avisar quando abrirem uma vaga remota que aceite o país.
 # Fora: Neoway usa a Gupy (termos proíbem agregar); Semantix usa a InHire, que não tem API pública
 # documentada. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico e
 # ClearSale: o HTML das páginas de carreira não mostrou a plataforma (ou bloqueou o acesso).
@@ -50,6 +54,7 @@ WORKABLE = {"bigdatacorp": "BigDataCorp"}
 GITHUB = ["backend-br/vagas", "soujava/vagas-java", "frontendbr/vagas", "CocoaHeadsBrasil/vagas", "datascience-br/vagas"]
 JANELA_DIAS = 120
 AREA = re.compile(r"dados|data\b|python|back.?end|engenheir|engineer|develop|desenvolv|scrap|crawl|automa|software|etl|"
+                  r"reverse engineer|anti.?bot|"
                   r"analytics|plataforma|platform|devops|sre|cloud|integra", re.I)
 
 
@@ -151,7 +156,7 @@ def outros_ats() -> tuple[list[dict], dict]:
         status[token] = len(jobs)
         for j in jobs:
             vagas.append({"fonte": "workable", "empresa": nome, "titulo": j.get("title", ""),
-                          "local": ", ".join(x for x in [j.get("city"), "remoto" if j.get("telecommuting") else ""] if x),
+                          "local": ", ".join(x for x in [j.get("city"), j.get("country"), "remoto" if j.get("telecommuting") else ""] if x),
                           "url": j.get("url"), "data": j.get("published_on") or "", "texto": _texto(j.get("description"))})
     return vagas, status
 

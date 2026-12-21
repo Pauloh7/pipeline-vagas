@@ -17,8 +17,16 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-TERMOS = ["web scraping", "scraping", "web crawling", "crawler", "data acquisition engineer", "data extraction engineer"]
-TITULO_DA_AREA = re.compile(r"scrap|crawl|data acquisition|aquisi[cç][aã]o de dados|web data|data extraction", re.I)
+TERMOS = [
+    "web scraping", "scraping", "web crawling", "crawler", "data acquisition engineer", "data extraction engineer",
+    "reverse engineer anti-bot",
+]
+TITULO_DA_AREA = re.compile(
+    r"scrap|crawl|data acquisition|aquisi[cç][aã]o de dados|web data|data extraction|anti.?bot|bot (detection|mitigation)", re.I
+)
+ENGENHARIA_REVERSA = re.compile(r"reverse engineer", re.I)
+"""Título que só conta quando o texto da vaga é de scraping: sozinho, também é vaga de malware ou de hardware."""
+TEXTO_DA_AREA = re.compile(r"scrap|crawl|anti.?bot|bot detection|web data", re.I)
 URL = "https://himalayas.app/jobs/api/search?"
 
 
@@ -65,10 +73,11 @@ def main(caminho_perfil: str, saida: str) -> dict:
     idiomas = {"English", "Portuguese"}
     lista = []
     for j in vagas.values():
-        if not TITULO_DA_AREA.search(j["title"]):
+        texto = _texto(j.get("description"))
+        reversa = ENGENHARIA_REVERSA.search(j["title"]) and TEXTO_DA_AREA.search(texto)
+        if not (TITULO_DA_AREA.search(j["title"]) or reversa):
             continue
         paises = j.get("locationRestrictions") or []
-        texto = _texto(j.get("description"))
         lista.append({
             "titulo": j["title"], "empresa": j["companyName"], "url": j["applicationLink"].split("?")[0],
             "paises": paises, "aceita_brasil": "Brazil" in paises or not paises,
