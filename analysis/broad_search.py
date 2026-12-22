@@ -28,7 +28,7 @@ import duckdb
 
 from .focused_search import in_common
 from .match import load_aliases, spelling
-from .open_boards import hacker_news, reach, we_work_remotely
+from .open_boards import hacker_news, oxylabs, reach, we_work_remotely
 
 UA = {"User-Agent": "pipeline-vagas/0.1 (personal project)", "Accept": "application/json"}
 
@@ -43,7 +43,7 @@ GREENHOUSE = {
 }
 # Brazilian or Latin American companies that use other ATSs (checked by the job locations on 16/12/2026).
 ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl", "HUMAN": "HUMAN Security",
-         "perplexity": "Perplexity", "seon": "SEON"}
+         "perplexity": "Perplexity", "seon": "SEON", "SearchApi": "SearchApi"}
 LEVER = {"kavak": "Kavak"}
 # Found through the links on each company's careers page (16/12/2026). SmartRecruiters: jobs in Brazil
 # only, and the detail (with the description) only for jobs with a title in the field, to make few calls.
@@ -55,6 +55,7 @@ WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
 # (Greenhouse; its job texts say it hires remotely "from almost any country") and HUMAN Security (Ashby).
 # Companies with data collection teams (22/12/2026): Tavily, YipitData, Similarweb and ZoomInfo (Greenhouse),
 # Perplexity and SEON (Ashby). All with jobs in the field and none open to Brazil on that day.
+# SearchApi (Ashby, 22/12/2026): scraping, anti-bot and proxy jobs, remote in dozens of countries including Brazil.
 # Left out: Neoway uses Gupy (its terms forbid aggregating); Semantix uses InHire, which has no documented
 # public API. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico and
 # ClearSale: the HTML of their careers pages did not show the platform (or blocked access).
@@ -67,6 +68,30 @@ FIELD = re.compile(r"dados|data\b|python|back.?end|engenheir|engineer|develop|de
                    r"analytics|plataforma|platform|devops|sre|cloud|integra", re.I)
 
 ASKS_SCRAPING = re.compile(r"web.?scrap|\bscraping\b|\bscrapers?\b|\bcrawl(ing|ers?)\b|\bscrapy\b", re.I)
+
+SCRAPING_ROLE = re.compile(r"scrap|crawl|anti.?bot|captcha|bot (detection|mitigation)|web (data|access)", re.I)
+SCRAPING_ROLE_IF_TEXT = re.compile(r"reverse engineer|proxy|proxies|data (acquisition|extraction|collection)|browser", re.I)
+"""Titles that are also used in other fields: they only count when the text asks for scraping."""
+OTHER_ROLE = re.compile(r"\bsales\b|account (executive|manager)|marketing|recruit|writer|content|support|product manager|advocate", re.I)
+
+
+def is_scraping_role(title: str, text: str) -> bool:
+    """Whether scraping is the job itself, judged by the title. The text alone is not enough: companies
+    that live off web data mention it in every opening, whatever the role."""
+    if OTHER_ROLE.search(title):
+        return False
+    return bool(SCRAPING_ROLE.search(title) or (SCRAPING_ROLE_IF_TEXT.search(title) and ASKS_SCRAPING.search(text)))
+
+
+def _join_locations(first: str, others: list) -> str:
+    """Every place the job accepts, not only the main one: SearchApi lists Lithuania first and Brazil among dozens of others."""
+    return "; ".join(dict.fromkeys(x for x in [first, *others] if x))
+
+
+def _short(location: str) -> str:
+    """Location for display: the first place and how many more there are."""
+    first, *rest = location.split("; ")
+    return f"{first} (+{len(rest)} more)" if len(rest) > 2 else location
 
 
 def _get(url: str):
@@ -112,7 +137,8 @@ def other_ats() -> tuple[list[dict], dict]:
             continue
         status[token] = len(listing)
         for j in listing:
-            jobs.append({"source": "ashby", "company": name, "title": j.get("title", ""), "location": j.get("location") or "",
+            jobs.append({"source": "ashby", "company": name, "title": j.get("title", ""),
+                         "location": _join_locations(j.get("location"), [x.get("location") for x in j.get("secondaryLocations") or []]),
                          "url": j.get("jobUrl"), "date": (j.get("publishedAt") or "")[:10],
                          "text": _text(j.get("descriptionHtml") or j.get("descriptionPlain"))})
     for token, name in LEVER.items():
@@ -125,7 +151,8 @@ def other_ats() -> tuple[list[dict], dict]:
         for j in listing:
             text = (j.get("description") or "") + " " + " ".join((x.get("content") or "") for x in j.get("lists") or [])
             jobs.append({"source": "lever", "company": name, "title": j.get("text", ""),
-                         "location": (j.get("categories") or {}).get("location") or "", "url": j.get("hostedUrl"),
+                         "location": _join_locations((j.get("categories") or {}).get("location"), (j.get("categories") or {}).get("allLocations") or []),
+                         "url": j.get("hostedUrl"),
                          "date": datetime.fromtimestamp(j["createdAt"] / 1000, timezone.utc).date().isoformat() if j.get("createdAt") else "",
                          "text": _text(text)})
     for token, name in SMARTRECRUITERS.items():
@@ -225,11 +252,14 @@ def main(db: str, profile_path: str, output: str) -> dict:
     git_jobs, git_status = github()
     hn_jobs, hn_status = hacker_news()
     wwr_jobs, wwr_status = we_work_remotely()
+    oxy_jobs, oxy_status = oxylabs()
+    gh_status.update(oxy_status)
     jobs = []
-    for j in gh_jobs + other_jobs + git_jobs + hn_jobs + wwr_jobs:
+    for j in gh_jobs + other_jobs + oxy_jobs + git_jobs + hn_jobs + wwr_jobs:
         common = [s for s in in_common(profile["skills"], j["text"].lower()) if s not in ignored]
-        jobs.append({**{k: j[k] for k in ("source", "company", "title", "location", "url", "date")},
+        jobs.append({**{k: j[k] for k in ("source", "company", "title", "url", "date")}, "location": _short(j["location"]),
                      "in_field": bool(FIELD.search(j["title"])), "in_common": common,
+                     "scraping_role": is_scraping_role(j["title"], j["text"]),
                      "asks_scraping": bool(ASKS_SCRAPING.search(j["title"] + " " + j["text"])),
                      # company boards and GitHub name cities, so only an explicit "Brazil" or "worldwide" is kept
                      "reach": j.get("reach") or (r if (r := reach(j["location"])) in ("brazil", "worldwide") else "not_stated"),
@@ -240,6 +270,7 @@ def main(db: str, profile_path: str, output: str) -> dict:
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return {**data["status"], "jobs": len(jobs), "in_field": sum(r["in_field"] for r in jobs),
+            "scraping_roles": sum(r["scraping_role"] for r in jobs),
             "ask_scraping": sum(r["asks_scraping"] for r in jobs)}
 
 

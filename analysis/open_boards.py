@@ -1,10 +1,11 @@
-"""International job boards read by broad_search: Hacker News and We Work Remotely. No cost.
+"""International job boards read by broad_search: Hacker News, We Work Remotely and Oxylabs. No cost.
 
 Hacker News: the monthly "Ask HN: Who is hiring?" thread, through the public Algolia API
 (hn.algolia.com/api). One top-level comment = one company; the first line follows a loose
 convention, "Company | Role | Location | REMOTE (Country)".
 We Work Remotely: the public RSS feeds of the programming categories. On 22/12/2026 its terms
 of use had no clause against automated reading, and the site offers the feeds.
+Oxylabs: its own careers site, through the sitemap; robots.txt allowed every page on 22/12/2026.
 """
 import html
 import json
@@ -29,10 +30,12 @@ WWR_FEEDS = [
     "remote-programming-jobs", "remote-back-end-programming-jobs", "remote-full-stack-programming-jobs",
     "remote-devops-sysadmin-jobs", "all-other-remote-jobs",
 ]
+MAX_FIELD = 70
+OXYLABS_SITEMAP = "https://career.oxylabs.io/sitemap.xml"
 NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError)
 NOT_A_JOB = re.compile(r"applications? closed|no longer accepting|position (is )?filled|^\W*closed\b|^\W*seeking work", re.I)
 
-BRAZIL = re.compile(r"\b(brazil|brasil|latam|latin america|south america)\b", re.I)
+BRAZIL = re.compile(r"\b(brazil|brasil|bras[ií]lia|s[aã]o paulo|latam|latin america|south america)\b", re.I)
 AMERICAS = re.compile(r"\b[Aa]mericas\b|\bAMER\b")
 _WORLD = r"(?:world(?:[- ]?wide)?|global(?:ly)?|anywhere(?: in the world)?|any (?:country|location))"
 WORLDWIDE = re.compile(rf"\b{_WORLD}\b(?! in\b)", re.I)
@@ -90,11 +93,14 @@ def parse_hn_post(post: dict) -> dict | None:
         return None
     header = re.sub(r"https?://\S+", "", header)[:300]
     company, *fields = [x.strip(" *") for x in header.split("|")]
+    # without a line break after the header, its last field runs into the description
+    # (it leaves the title, but still counts for the location: a long field may be the "Remote (countries)" one)
     fields = [f for f in fields if f]
     if not company or not fields:
         return None
+    title = [f for f in fields if len(f) <= MAX_FIELD] or fields
     return {
-        "source": "hackernews", "company": company[:80], "title": " | ".join(fields)[:160],
+        "source": "hackernews", "company": company[:80], "title": " | ".join(title)[:160],
         "location": " | ".join(f for f in fields if REMOTE.search(f))[:120],
         "reach": reach(" | ".join(fields)),
         "url": f"https://news.ycombinator.com/item?id={post['id']}", "date": post["created_at"][:10], "text": text,
@@ -162,3 +168,36 @@ def we_work_remotely() -> tuple[list[dict], dict]:
         status[feed] = len(new) if parsed else "error: feed without items"
         time.sleep(0.5)
     return list(jobs.values()), status
+
+
+def parse_oxylabs_page(url: str, page: str) -> dict:
+    """One job page of the Oxylabs careers site. Under the title come the contract type (not always), the city and the company.
+
+    Raises:
+        ValueError: the page does not have that layout.
+    """
+    m = re.search(r"<h1[^>]*>(.*?)</h1>(.*)", page, re.S)
+    facts = [_plain(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", m[2], re.S)[:3]] if m else []
+    i = facts.index("Oxylabs") if "Oxylabs" in facts else 0
+    if not i or not facts[i - 1] or len(facts[i - 1]) > MAX_FIELD:
+        raise ValueError(f"unknown layout: {url}")
+    return {"source": "oxylabs", "company": "Oxylabs", "title": _plain(m[1]), "location": facts[i - 1], "url": url, "date": "",
+            "text": _plain(re.sub(r"<(script|style)\b.*?</\1>", " ", m[2], flags=re.S))}
+
+
+def oxylabs() -> tuple[list[dict], dict]:
+    """Open jobs on the Oxylabs careers site. The pages do not state when each job was posted."""
+    try:
+        urls = re.findall(r"<loc>(https://career\.oxylabs\.io/job/[^<]+)</loc>", _read(OXYLABS_SITEMAP).decode())
+    except NETWORK_ERRORS as e:
+        return [], {"Oxylabs": f"error: {e}"}
+    jobs, failed = [], 0
+    for url in dict.fromkeys(urls):
+        try:
+            jobs.append(parse_oxylabs_page(url, _read(url).decode()))
+        except (*NETWORK_ERRORS, ValueError):
+            failed += 1
+        time.sleep(0.3)
+    if failed or not jobs:
+        return jobs, {"Oxylabs": f"error: read {len(jobs)} of {len(jobs) + failed}"}
+    return jobs, {"Oxylabs": len(jobs)}

@@ -1,7 +1,8 @@
 """Header lines and feed items taken from the real sources on 22/12/2026."""
 import pytest
 
-from analysis.open_boards import parse_hn_post, parse_wwr_feed, reach
+from analysis.broad_search import _join_locations, _short, is_scraping_role
+from analysis.open_boards import parse_hn_post, parse_oxylabs_page, parse_wwr_feed, reach
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -66,3 +67,56 @@ def test_wwr_item():
     assert a["text"] == "Stop scraping Python"
     assert b["reach"] == "outside"
     assert c["reach"] == "brazil"
+
+
+@pytest.mark.parametrize("title, text, expected", [
+    ("Experienced Web Scraping Engineer (Remote)", "", True),
+    ("Anti-Bot Engineer", "", True),
+    ("Crawler Jr", "", True),
+    ("Reverse Engineer", "obfuscated scripts that stop scraping", True),
+    ("Reverse Engineer", "malware analysis", False),
+    ("Senior Software Engineer (Brazil)", "we do web scraping", False),
+    ("Support Engineer (Web Scraping & Proxies)", "scraping", False),
+    ("Sales Manager, Web Data", "scraping", False),
+])
+def test_scraping_role_is_judged_by_the_title(title, text, expected):
+    assert is_scraping_role(title, text) is expected
+
+
+def test_every_accepted_location_counts():
+    places = _join_locations("Remote - Lithuania", ["Remote - Canada", "Remote - Brazil", "Remote", "Remote - Canada", None])
+    assert reach(places) == "brazil"
+    assert _short(places) == "Remote - Lithuania (+3 more)"
+    assert _short("Berlin") == "Berlin"
+
+
+def test_hn_header_without_line_break_drops_the_description():
+    j = parse_hn_post(_post("Acme | Scraping Engineer | Remote | We build " + "a very long description " * 5))
+    assert j["title"] == "Scraping Engineer | Remote"
+
+
+def test_hn_long_location_still_counts():
+    j = parse_hn_post(_post("Acme | Scraping Engineer | Remote from " + "Portugal, Spain, Chile, " * 4 + "Brazil"))
+    assert (j["title"], j["reach"]) == ("Scraping Engineer", "brazil")
+
+
+OXYLABS_PAGE = """<h1 class="x">Experienced Web Scraping Engineer (Remote)</h1><div><p>Full Time</p><p>Brasilia</p>
+<p>Oxylabs</p></div><div><p>Unblock websites.</p><script>var x = "<p>no</p>";</script></div>"""
+
+
+def test_oxylabs_page():
+    j = parse_oxylabs_page("https://career.oxylabs.io/job/1/a/", OXYLABS_PAGE)
+    assert (j["title"], j["location"]) == ("Experienced Web Scraping Engineer (Remote)", "Brasilia")
+    assert parse_oxylabs_page("u", OXYLABS_PAGE.replace("<p>Full Time</p>", ""))["location"] == "Brasilia"
+    assert reach(j["location"]) == "brazil"
+    assert "Unblock websites." in j["text"] and "var x" not in j["text"]
+
+
+@pytest.mark.parametrize("page", [
+    "<p>no title</p>",
+    "<h1>Engineer</h1><p>Full Time</p>",
+    "<h1>Engineer</h1><p>Full Time</p><p>" + "description " * 10 + "</p><p>Oxylabs</p>",
+])
+def test_oxylabs_page_with_unknown_layout_is_an_error(page):
+    with pytest.raises(ValueError):
+        parse_oxylabs_page("u", page)
