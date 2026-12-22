@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: fct_job_requirement
+    description: Grain = one job. Requirements extracted by the LLM (extraction/), with the extraction status.
+    columns:
+      - name: job_key
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_job')
+                field: job_key
+      - name: status
+        description: ok | error (reason in detail) | no_text | pending (not extracted yet)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ok, error, no_text, pending]
+      - name: seniority
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [intern, junior, mid, senior, lead, manager, director, not_stated]
+
+  - name: brg_job_skill
+    description: Grain = job x accepted skill.
+    columns:
+      - name: skill_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_skill')
+                field: skill_key
+
+  - name: dim_skill
+    columns:
+      - name: skill_key
+        data_tests: [unique, not_null]

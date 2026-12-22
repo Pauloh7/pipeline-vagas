@@ -1,0 +1,418 @@
+<title>Job Radar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<style>
+/* Layout: header with the profile and the numbers, sticky filters, an expandable job list, then gaps and scraping jobs. */
+:root {
+  --paper: #f5f6f4;
+  --surface: #ffffff;
+  --ink: #1d2621;
+  --ink-2: #4f5b55;
+  --line: #dde2de;
+  --accent: #1f6f5c;
+  --accent-soft: #dcefe8;
+  --has: #1f6f5c;
+  --has-bg: #e3f1ec;
+  --missing: #a3402c;
+  --missing-bg: #f7e5df;
+  --project: #8a5a00;
+  --project-bg: #f6ecd6;
+  --bar: #c9d3cd;
+  --shadow: 0 1px 2px rgba(29, 38, 33, .06);
+  --font-title: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #121714;
+    --surface: #1a211d;
+    --ink: #e4ebe7;
+    --ink-2: #9fada6;
+    --line: #2c3631;
+    --accent: #5fc4a6;
+    --accent-soft: #1f3a31;
+    --has: #7fd3b8;
+    --has-bg: #1d3a30;
+    --missing: #f0957f;
+    --missing-bg: #3d2520;
+    --project: #e7b75a;
+    --project-bg: #3a2e15;
+    --bar: #33403a;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #121714;
+  --surface: #1a211d;
+  --ink: #e4ebe7;
+  --ink-2: #9fada6;
+  --line: #2c3631;
+  --accent: #5fc4a6;
+  --accent-soft: #1f3a31;
+  --has: #7fd3b8;
+  --has-bg: #1d3a30;
+  --missing: #f0957f;
+  --missing-bg: #3d2520;
+  --project: #e7b75a;
+  --project-bg: #3a2e15;
+  --bar: #33403a;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.page { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { font-family: var(--font-title); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; }
+h2 { font-size: 22px; }
+p { margin: 0; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-weight: 600; }
+.data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+
+/* header */
+.top { display: grid; gap: 18px; }
+.top .sub { color: var(--ink-2); max-width: 70ch; }
+.numbers { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.number { display: grid; gap: 2px; }
+.number strong { font-family: var(--font-data); font-size: 22px; font-weight: 500; }
+
+/* filters */
+.filters {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--paper); padding-block: 12px; border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 12px; color: var(--ink-2); }
+input[type="search"], select {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0;
+}
+input[type="search"] { width: min(320px, 100%); }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.count { margin-left: auto; font-size: 13px; color: var(--ink-2); }
+
+/* list */
+.list { display: grid; gap: 8px; }
+details.job {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow);
+}
+details.job > summary {
+  list-style: none; cursor: pointer; padding: 12px 14px;
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 14px; align-items: center;
+}
+details.job > summary::-webkit-details-marker { display: none; }
+.score { display: grid; gap: 4px; justify-items: start; }
+.score .value { font-family: var(--font-data); font-size: 18px; font-weight: 500; }
+.meter { width: 56px; height: 5px; background: var(--bar); border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.role { min-width: 0; }
+.role .title { font-weight: 600; overflow-wrap: anywhere; }
+.role .company { color: var(--ink-2); font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.tag.location-brazil { border-color: var(--accent); color: var(--accent); }
+.body { padding: 0 14px 14px 92px; display: grid; gap: 12px; }
+.skill-group { display: grid; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; padding: 2px 8px; border-radius: 4px; }
+.chip.has { background: var(--has-bg); color: var(--has); }
+.chip.missing { background: var(--missing-bg); color: var(--missing); }
+.chip.preferred { background: transparent; color: var(--ink-2); border: 1px dashed var(--line); }
+.chip.project { background: var(--project-bg); color: var(--project); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--ink-2); }
+.facts a { color: var(--accent); font-weight: 600; }
+.empty { padding: 24px; text-align: center; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 8px; }
+
+/* gaps */
+.two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.gaps { display: grid; gap: 6px; }
+.gap { display: grid; grid-template-columns: 150px 1fr 34px; gap: 10px; align-items: center; font-size: 14px; }
+.gap .name { overflow-wrap: anywhere; }
+.gap .track { height: 10px; background: var(--bar); border-radius: 2px; overflow: hidden; }
+.gap .track i { display: block; height: 100%; background: var(--missing); }
+.gap.covered .track i { background: var(--project); }
+.gap .n { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--ink-2); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.note-text { display: grid; gap: 10px; color: var(--ink-2); font-size: 14px; max-width: 65ch; }
+.note-text strong { color: var(--ink); }
+
+/* scraping table */
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .two { grid-template-columns: 1fr; }
+  details.job > summary { grid-template-columns: 56px 1fr; }
+  .tags { grid-column: 1 / -1; justify-content: start; }
+  .body { padding-left: 14px; }
+  .gap { grid-template-columns: 110px 1fr 30px; }
+  .count { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+  <header class="top">
+    <span class="label">Jobs matched against your resume</span>
+    <h1 id="profile-title">Job Radar</h1>
+    <p class="sub" id="profile-sub"></p>
+    <div class="numbers" id="numbers"></div>
+  </header>
+
+  <section aria-labelledby="h-focused" style="display:grid; gap:12px;" id="sec-focused">
+    <h2 id="h-focused">Scraping jobs searched directly on Himalayas</h2>
+    <p class="muted" id="sub-focused"></p>
+    <div class="table"><table>
+      <thead><tr><th>In common</th><th>Role and company</th><th>Countries</th><th>Level</th><th>Your profile skills in the text</th></tr></thead>
+      <tbody id="focused"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-broad" style="display:grid; gap:12px;" id="sec-broad">
+    <h2 id="h-broad">Jobs from Brazilian companies (Greenhouse and GitHub)</h2>
+    <p class="muted" id="sub-broad"></p>
+    <div class="filters" role="search" style="position:static;">
+      <div class="field"><label for="b-text">Search role, company or skill</label>
+        <input type="search" id="b-text" placeholder="e.g. python, data, Jusbrasil"></div>
+      <div class="field"><label for="b-source">Source</label>
+        <select id="b-source">
+          <option value="all">Greenhouse and GitHub</option>
+          <option value="greenhouse">Greenhouse only</option>
+          <option value="ashby">Ashby only</option>
+          <option value="lever">Lever only</option>
+          <option value="smartrecruiters">SmartRecruiters only (Serasa Experian)</option>
+          <option value="workable">Workable only (BigDataCorp)</option>
+          <option value="github">GitHub only</option>
+        </select></div>
+      <div class="field"><label for="b-field">Roles</label>
+        <select id="b-field">
+          <option value="field">In the field only (data, Python, backend, scraping...)</option>
+          <option value="all">All</option>
+        </select></div>
+      <span class="count" id="b-count" aria-live="polite"></span>
+    </div>
+    <div class="table"><table>
+      <thead><tr><th>Weight</th><th>Role and company</th><th>Location</th><th>Date</th><th>Your profile skills in the text</th></tr></thead>
+      <tbody id="broad"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="h-jobs" style="display:grid; gap:12px;">
+    <h2 id="h-jobs">Jobs open to people in Brazil</h2>
+    <div class="filters" role="search">
+      <div class="field"><label for="f-text">Search role, company or skill</label>
+        <input type="search" id="f-text" placeholder="e.g. data engineer, AWS, CI&amp;T"></div>
+      <div class="field"><label for="f-location">Location</label>
+        <select id="f-location">
+          <option value="all">Brazil and remote with no country</option>
+          <option value="brazil">Only those that accept Brazil</option>
+          <option value="remote_country_not_stated">Only remote with no country stated</option>
+        </select></div>
+      <div class="field"><label for="f-sen">Seniority in the title</label>
+        <select id="f-sen">
+          <option value="all">All</option>
+          <option value="senior">Senior</option>
+          <option value="mid">Mid</option>
+          <option value="junior">Junior</option>
+          <option value="not_stated">Not stated</option>
+        </select></div>
+      <div class="field"><label for="f-order">Sort by</label>
+        <select id="f-order">
+          <option value="score">Match score</option>
+          <option value="has">Most skills in common</option>
+          <option value="date">Most recently published</option>
+        </select></div>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section aria-labelledby="h-gaps" style="display:grid; gap:14px;">
+    <h2 id="h-gaps">What these jobs miss most often</h2>
+    <div class="two">
+      <div style="display:grid; gap:10px;">
+        <div class="legend">
+          <span style="--c: var(--missing)">not on the resume</span>
+          <span style="--c: var(--project)">covered by the pipeline-vagas project</span>
+        </div>
+        <div class="gaps" id="gaps"></div>
+        <p class="muted" style="font-size:13px;">Required skills missing from the resume, counted by number of companies among the jobs in the list above.</p>
+      </div>
+      <div class="note-text" id="method"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-scraping" style="display:grid; gap:12px;">
+    <h2 id="h-scraping">Jobs that ask for scraping or crawling</h2>
+    <p class="muted" id="sub-scraping"></p>
+    <div class="table"><table>
+      <thead><tr><th>Score</th><th>Role and company</th><th>Location</th><th>Seniority</th><th>In common</th></tr></thead>
+      <tbody id="scraping"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const SEN = { senior: "Senior", mid: "Mid", junior: "Junior", lead: "Lead", manager: "Management", director: "Director", intern: "Intern", not_stated: "Not stated" };
+  const LOCATION = { brazil: "Accepts Brazil", remote_country_not_stated: "Remote, country not stated", outside: "Outside Brazil" };
+  const WORKPLACE = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site", not_stated: "Workplace not stated" };
+  const fmt = (n) => new Intl.NumberFormat("en-US").format(n);
+  const date = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "no date";
+  const salary = (s) => {
+    if (!s) return null;
+    const v = (x) => x == null ? "?" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(x);
+    const per = { year: "/year", month: "/month", hour: "/hour", week: "/week", day: "/day", biweek: "/2 weeks" }[s.period] || "";
+    return `${s.currency || ""} ${v(s.min)}–${v(s.max)}${per}`.trim();
+  };
+
+  // header
+  const P = D.profile, T = D.totals;
+  $("profile-sub").textContent = `${P.title}. ${P.years}+ years of experience. Looking for: ${P.search}. Profile built from ${P.skills.length} skills of the resume dated 10/12/2026.`;
+  $("numbers").innerHTML = [
+    ["Jobs with extracted requirements", T.jobs_with_requirements],
+    ["Accept Brazil or remote with no country", T.eligible_location_seniority_years],
+    [`With ${T.min_in_common}+ skills in common`, T.eligible],
+    ["Ask for scraping or crawling", D.scraping_jobs.length],
+  ].map(([r, n]) => `<div class="number"><span class="label">${esc(r)}</span><strong>${fmt(n)}</strong></div>`).join("");
+
+  // list
+  const chips = (items, cls) => items.map((x) => `<span class="chip ${cls}">${esc(x)}</span>`).join("");
+  function card(r) {
+    const proj = new Set(r.missing_covered_by_project);
+    const missingReq = r.missing_required.filter((x) => !proj.has(x));
+    const missingProj = r.missing_required.filter((x) => proj.has(x)).concat(r.missing_preferred.filter((x) => proj.has(x)));
+    const missingPref = r.missing_preferred.filter((x) => !proj.has(x));
+    const sal = salary(r.salary);
+    const score = Math.round(r.score * 100);
+    return `<details class="job">
+      <summary>
+        <span class="score"><span class="value">${score}</span><span class="meter" aria-hidden="true"><i style="width:${Math.min(100, score * 2)}%"></i></span></span>
+        <span class="role"><span class="title">${esc(r.title)}</span><br><span class="company">${esc(r.company)}</span></span>
+        <span class="tags">
+          <span class="tag ${r.location === "brazil" ? "location-brazil" : ""}">${esc(LOCATION[r.location])}</span>
+          <span class="tag">${esc(SEN[r.seniority] || r.seniority)}</span>
+          <span class="tag">${r.has.length} in common</span>
+        </span>
+      </summary>
+      <div class="body">
+        <div class="skill-group"><span class="label">You already have</span><div class="chips">${chips(r.has, "has")}</div></div>
+        ${missingReq.length ? `<div class="skill-group"><span class="label">Missing, required</span><div class="chips">${chips(missingReq, "missing")}</div></div>` : ""}
+        ${missingProj.length ? `<div class="skill-group"><span class="label">Missing from the resume, covered by the project</span><div class="chips">${chips(missingProj, "project")}</div></div>` : ""}
+        ${missingPref.length ? `<div class="skill-group"><span class="label">Missing, preferred</span><div class="chips">${chips(missingPref, "preferred")}</div></div>` : ""}
+        <div class="facts">
+          <span>${esc(WORKPLACE[r.workplace] || r.workplace)}</span>
+          ${r.min_years != null ? `<span>At least ${r.min_years} years</span>` : ""}
+          ${sal ? `<span class="data">${esc(sal)}</span>` : ""}
+          <span>Published ${date(r.published)}</span>
+          <span>Source: ${esc((r.sources || []).join(", "))}</span>
+          <a href="${esc(r.url)}" target="_blank" rel="noopener">Open the job</a>
+        </div>
+      </div>
+    </details>`;
+  }
+  const searchable = (r) => [r.title, r.company, ...r.has, ...r.missing_required, ...r.missing_preferred].join(" ").toLowerCase();
+  const INDEX = D.jobs.map((r) => [r, searchable(r)]);
+  function render() {
+    const t = $("f-text").value.trim().toLowerCase();
+    const l = $("f-location").value, s = $("f-sen").value, o = $("f-order").value;
+    let v = INDEX.filter(([r, b]) => (l === "all" || r.location === l) && (s === "all" || r.seniority === s) && (!t || b.includes(t))).map(([r]) => r);
+    if (o === "has") v.sort((a, b) => b.has.length - a.has.length || b.score - a.score);
+    else if (o === "date") v.sort((a, b) => (b.published || "").localeCompare(a.published || ""));
+    else v.sort((a, b) => b.score - a.score);
+    $("count").textContent = `${fmt(v.length)} of ${fmt(D.jobs.length)} jobs`;
+    $("list").innerHTML = v.length ? v.map(card).join("") : `<div class="empty">No job matches these filters. Clear the search or pick another location.</div>`;
+  }
+  ["f-text", "f-location", "f-sen", "f-order"].forEach((id) => $(id).addEventListener("input", render));
+  render();
+
+  // gaps
+  const maxC = Math.max(1, ...D.gaps.map((x) => x.companies));
+  $("gaps").innerHTML = D.gaps.slice(0, 20).map((x) =>
+    `<div class="gap ${x.covered_by_project ? "covered" : ""}" title="${x.jobs} jobs, ${x.companies} companies">
+      <span class="name">${esc(x.skill)}</span>
+      <span class="track"><i style="width:${(x.companies / maxC) * 100}%"></i></span>
+      <span class="n">${x.companies}</span>
+    </div>`).join("");
+  $("method").innerHTML = `
+    <p><strong>How the score is computed.</strong> Each skill of the job weighs by its rarity among the companies in the data: "Python", asked for by hundreds of them, weighs less than "curl_cffi". A required skill weighs twice a preferred one. The score is the weight of what you have divided by the total weight of the job, with a smoothing term that keeps jobs with few extracted skills from reaching the top. Spoken languages do not count in favor.</p>
+    <p><strong>What makes the list.</strong> Jobs that accept Brazil (or remote ones with no country stated), with no management, director or intern level in the title, asking for at most ${P.years} years, and with at least ${T.min_in_common} skills in common.</p>
+    <p><strong>Limits of the data.</strong> The jobs come from 18 companies on Ashby and Lever and from Himalayas, collected on 16/12/2026. This sample has few data acquisition jobs: only ${D.scraping_jobs.length} ask for scraping or crawling, listed below. The score measures how much of each job you cover, not your odds.</p>
+    <p><strong>Remote jobs with no country stated</strong> come from Ashby and Lever and often require living in the US or in Europe without saying so in the location field. Check the description.</p>`;
+
+  // direct search on Himalayas
+  if (D.focused) {
+    const F = D.focused, br = F.jobs.filter((r) => r.accepts_brazil).length;
+    const LEVEL = { "Entry-level": "Junior", "Mid-level": "Mid", "Senior": "Senior", "Manager": "Management", "Director": "Director", "Executive": "Executive" };
+    $("sub-focused").textContent = `Search for ${Object.keys(F.terms).map((t) => `"${t}"`).join(", ")} on ${date(F.searched_at.slice(0, 10))}: ${fmt(F.distinct_jobs)} jobs, of which ${F.jobs.length} have the field in the title and ${br} accept Brazil (highlighted). Skills in common counted from the job text, without the model extraction used in the rest of the page.`;
+    $("focused").innerHTML = F.jobs.map((r) => `<tr${r.accepts_brazil ? ' style="background: var(--accent-soft)"' : ""}>
+      <td class="data">${r.in_common.length}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)}</span></td>
+      <td>${r.accepts_brazil ? "<strong>Accepts Brazil</strong><br>" : ""}<span class="muted">${esc(r.countries.length ? (r.countries.length > 3 ? r.countries.slice(0, 3).join(", ") + ` and ${r.countries.length - 3} more` : r.countries.join(", ")) : "No restriction")}</span></td>
+      <td>${esc(r.seniority.map((s) => LEVEL[s] || s).join(", ") || "Not stated")}</td>
+      <td><div class="chips">${chips(r.in_common, "has")}</div></td></tr>`).join("");
+  } else {
+    $("sec-focused").hidden = true;
+  }
+
+  // Greenhouse and GitHub
+  if (D.broad) {
+    const B = D.broad;
+    const gh = B.status.greenhouse, git = B.status.github;
+    const nGh = Object.values(gh).filter((x) => typeof x === "number").reduce((a, b) => a + b, 0);
+    const nGit = Object.values(git).filter((x) => typeof x === "number").reduce((a, b) => a + b, 0);
+    $("sub-broad").textContent = `Collected on ${date(B.searched_at.slice(0, 10))}: ${fmt(nGh)} jobs from ${Object.keys(gh).length} companies (Greenhouse, Ashby, Lever, SmartRecruiters and Workable) and ${fmt(nGit)} jobs opened in the last ${B.github_window_days} days in ${Object.keys(git).length} GitHub job repositories. Sorted by the weight of your skills that show up in the text, without model extraction. Gupy (where Neoway posts) is left out: its terms of use forbid aggregating or copying the jobs.`;
+    const IDX = B.jobs.map((r) => [r, [r.title, r.company, r.location, ...r.in_common].join(" ").toLowerCase()]);
+    const row = (r) => `<tr>
+      <td class="data">${r.score.toFixed(0)}</td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable"})[r.source] || r.source}</span></td>
+      <td>${esc(r.location || "not stated")}</td>
+      <td class="data">${date(r.date)}</td>
+      <td><div class="chips">${chips(r.in_common.slice(0, 12), "has")}${r.in_common.length > 12 ? `<span class="chip preferred">+${r.in_common.length - 12}</span>` : ""}</div></td></tr>`;
+    function renderBroad() {
+      const t = $("b-text").value.trim().toLowerCase(), f = $("b-source").value, ar = $("b-field").value;
+      const v = IDX.filter(([r, b]) => (f === "all" || r.source === f) && (ar === "all" || r.in_field) && (!t || b.includes(t))).map(([r]) => r);
+      $("b-count").textContent = `${fmt(v.length)} of ${fmt(B.jobs.length)} jobs${v.length > 300 ? "; showing the 300 with the highest weight" : ""}`;
+      $("broad").innerHTML = v.length ? v.slice(0, 300).map(row).join("") : `<tr><td colspan="5" class="muted">No job matches these filters.</td></tr>`;
+    }
+    ["b-text", "b-source", "b-field"].forEach((id) => $(id).addEventListener("input", renderBroad));
+    renderBroad();
+  } else {
+    $("sec-broad").hidden = true;
+  }
+
+  // scraping
+  $("sub-scraping").textContent = `Every job in the data that asks for scraping, crawling, Selenium, Scrapy, BeautifulSoup or Playwright, in any location and seniority. ${D.scraping_jobs.filter((r) => r.location !== "outside").length} of them accept Brazil or are remote with no country.`;
+  $("scraping").innerHTML = D.scraping_jobs.map((r) => `<tr>
+    <td class="data">${Math.round(r.score * 100)}</td>
+    <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)}</span></td>
+    <td>${esc(LOCATION[r.location])}${r.country ? ` <span class="muted">(${esc(r.country)})</span>` : ""}</td>
+    <td>${esc(SEN[r.seniority] || r.seniority)}</td>
+    <td class="data">${r.has.length}</td></tr>`).join("");
+})();
+</script>

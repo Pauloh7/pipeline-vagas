@@ -16,5 +16,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - name: dbt models parse
-        working-directory: armazem
+        working-directory: warehouse
         run: dbt parse --profiles-dir .

@@ -3,10 +3,10 @@ __pycache__/
 data/
 *.duckdb
 .env
-armazem/target/
-armazem/logs/
-armazem/dbt_packages/
+warehouse/target/
+warehouse/logs/
+warehouse/dbt_packages/
 .user.yml
 .tmp_dagster_home*/
 .dagster/
-perfil/
+profile/

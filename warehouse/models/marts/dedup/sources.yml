@@ -1,0 +1,64 @@
+version: 2
+
+sources:
+  - name: dedup
+    description: Written by `python -m dedup.run` (see dedup/grouping.py).
+    schema: dedup
+    tags: [dedup]
+    tables:
+      - name: posting_group
+        description: Every posting in int_posting -> key of its group (job).
+        columns:
+          - name: posting_key
+            data_tests: [unique, not_null]
+          - name: job_key
+            data_tests: [not_null]
+      - name: himalayas_decision
+        description: One row per Himalayas posting of the companies that are in both sources.
+        columns:
+          - name: himalayas_key
+            data_tests: [unique, not_null]
+          - name: decision
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [same_job, ambiguous, no_match]
+
+models:
+  - name: brg_posting_job
+    description: Bridge posting -> job. Grain = one posting.
+    columns:
+      - name: posting_key
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_job_posting')
+                field: posting_key
+      - name: job_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_job')
+                field: job_key
+
+  - name: fct_job
+    description: >
+      Grain = one job: postings from the same company with the same title, country
+      and text, in one or more sources. The descriptive fields come from the
+      representative posting (an ATS posting when the group has one).
+    columns:
+      - name: job_key
+        data_tests: [unique, not_null]
+      - name: posting_count
+        data_tests: [not_null]
+      - name: representative_key
+        description: Posting whose fields and text represent the job (ATS before Himalayas, then the smallest key).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_job_posting')
+                field: posting_key

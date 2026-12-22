@@ -1,0 +1,181 @@
+[
+ {
+  "job_key": "19cfcc7462c0b156890bf73733e3364c",
+  "title": "QA Test Engineer",
+  "seniority": "senior",
+  "min_years_experience": 6,
+  "skills": [
+   "test automation",
+   "manual testing",
+   "API testing",
+   "Postman",
+   "SharePoint",
+   "security testing",
+   "integration testing",
+   "end-to-end testing",
+   "load testing",
+   "mobile application testing",
+   "browser compatibility",
+   "accessibility testing",
+   "English",
+   "Kanban"
+  ]
+ },
+ {
+  "job_key": "be1dab95cafd5cd7dfb2d461bbff0a46",
+  "title": "AI Red Team Specialist",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "English",
+   "Punjabi",
+   "red team",
+   "jailbreaks",
+   "prompt injection",
+   "Adversarial ML",
+   "penetration testing",
+   "exploit development",
+   "reverse engineering",
+   "RLHF",
+   "DPO",
+   "model extraction",
+   "conversational AI testing"
+  ],
+  "note": "\"conversational AI testing\" added after the 1st run: it was in my reading but I missed copying it"
+ },
+ {
+  "job_key": "a81818135583db0fbe78c91aa97ab9c3",
+  "title": "Data Developer SSr",
+  "seniority": "mid",
+  "min_years_experience": 2,
+  "skills": [
+   "Python",
+   "embedded systems",
+   "electronics",
+   "IoT",
+   "MQTT",
+   "Modbus",
+   "OPC UA",
+   "data pipelines",
+   "time series",
+   "AWS",
+   "firmware development"
+  ]
+ },
+ {
+  "job_key": "f537994ea0ae197418c6397f35b9d51f",
+  "title": "Manager, Schedule and Cost Control",
+  "seniority": "manager",
+  "min_years_experience": 5,
+  "skills": [
+   "project scheduling",
+   "cost control",
+   "cost estimating",
+   "risk management",
+   "Primavera P6",
+   "MS Project",
+   "Earned Value",
+   "Microsoft Word",
+   "PowerPoint",
+   "Excel"
+  ]
+ },
+ {
+  "job_key": "2de151bb011e2463b3bfb1ee3730214a",
+  "title": "Commercial Operations Analyst",
+  "seniority": "not_stated",
+  "min_years_experience": 6,
+  "skills": [
+   "SQL",
+   "Excel",
+   "Sheets",
+   "Python",
+   "Looker",
+   "R",
+   "Databricks",
+   "data visualization"
+  ]
+ },
+ {
+  "job_key": "5fad6024dfb8781690c96a075af24a97",
+  "title": "Infrastructure Development Manager",
+  "seniority": "manager",
+  "min_years_experience": 5,
+  "skills": [
+   "operations strategy",
+   "joint development",
+   "quantitative operational models"
+  ]
+ },
+ {
+  "job_key": "eead4cfb613b767a7de1fc643e0293e2",
+  "title": "Account Executive",
+  "seniority": "not_stated",
+  "min_years_experience": 3,
+  "skills": [
+   "B2B sales",
+   "Salesforce",
+   "CRM",
+   "lead generation",
+   "pipeline management",
+   "consultative selling",
+   "negotiation",
+   "Teams"
+  ]
+ },
+ {
+  "job_key": "0ebfebd006b681200d3f0becb9c0ef5b",
+  "title": "Airtable Automation Specialist",
+  "seniority": "not_stated",
+  "min_years_experience": 4,
+  "skills": [
+   "automated workflows",
+   "Airtable",
+   "Zapier",
+   "Make",
+   "Hubspot",
+   "Slack",
+   "JavaScript"
+  ]
+ },
+ {
+  "job_key": "403a8644972bb2a9bcab869274be2a3a",
+  "title": "LLM Engineer",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "Python",
+   "PyTorch",
+   "Hugging Face",
+   "fine-tuning",
+   "SFT",
+   "LoRA",
+   "QLoRA",
+   "DPO",
+   "GRPO",
+   "GPU training",
+   "evals",
+   "conversational AI",
+   "Multilingual LLMs",
+   "moderation",
+   "Multimodal models",
+   "adversarial testing"
+  ],
+  "note": "\"adversarial testing\" added after the 1st run: it was in my reading but I missed copying it"
+ },
+ {
+  "job_key": "47facee0dafbc55ecd46e07f9e091195",
+  "title": "Mapping City/Country Expert",
+  "seniority": "not_stated",
+  "min_years_experience": 1,
+  "skills": [
+   "Python",
+   "Java",
+   "C#",
+   "C++",
+   "GIS",
+   "English",
+   "local language"
+  ]
+ }
+]

@@ -1,0 +1,24 @@
+# Boards checked on 16/12/2026 (job count on that day).
+# Boards with 0 jobs or that do not exist are left out; the status manifest
+# shows when a board listed here starts failing.
+ashby:
+  - openai     # 902
+  - ramp       # 185
+  - notion     # 169
+  - cohere     # 125
+  - supabase   # 82
+  - linear     # 32
+  - posthog    # 11
+  # also on Himalayas (overlap for deduplication), checked on 16/12/2026
+  - mercor     # 93
+  - everai     # 57
+lever:
+  - gopuff     # 760
+  - palantir   # 311
+  - zoox       # 266
+  - ciandt     # 77 (Brazilian)
+  - outreach   # 15
+  # also on Himalayas (overlap for deduplication), checked on 16/12/2026
+  - tsmg       # 4535
+  - innodata   # 3
+  - gofluent   # 2

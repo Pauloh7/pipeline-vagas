@@ -1,0 +1,44 @@
+name: jobs
+version: "0.1.0"
+profile: jobs
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  raw_dir: "../data/raw"
+  extraction_dir: "../data/extraction"
+
+models:
+  jobs:
+    staging:
+      +materialized: view
+    # table: the staging views read ../data/raw by relative path and only
+    # resolve with the current directory in warehouse/
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+      # depend on `python -m dedup.run`: run
+      # dbt build --exclude tag:dedup -> dedup -> dbt build --select tag:dedup
+      dedup:
+        +tags: [dedup]
+      # depend on `python -m extraction.run` (after dedup)
+      extraction:
+        +tags: [extraction]
+
+seeds:
+  jobs:
+    company_board:
+      +column_types:
+        source: varchar
+        board: varchar
+        company_slug: varchar
+        company_name: varchar
+    skill_alias:
+      +column_types:
+        spelling: varchar
+        canonical: varchar

@@ -1,0 +1,7 @@
+jobs:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('JOBS_DUCKDB', '../data/jobs.duckdb') }}"
+      threads: 4

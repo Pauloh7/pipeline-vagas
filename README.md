@@ -1,209 +1,210 @@
 # pipeline-vagas
 
-Coleta vagas de várias fontes, junta a mesma vaga vinda de fontes diferentes, extrai os requisitos com LLM e carrega tudo num warehouse com modelagem dimensional.
+[Leia em português](README.pt-BR.md)
 
-## Etapas
+Collects job postings from several sources, merges the same job coming from different sources, extracts the requirements with an LLM and loads everything into a warehouse with dimensional modeling.
 
-| # | Etapa | Ferramenta | Estado |
-|---|-------|------------|--------|
-| 1 | Coleta bruta (Ashby, Lever, Himalayas) | Scrapy → JSONL em `data/raw` | feita |
-| 2 | Staging e modelagem (stg → int → marts) | DuckDB + dbt | feita (sem `dim_skill`, que depende da etapa 4) |
-| 3 | Deduplicação: anúncios → vagas, dentro do ATS e entre ATS e Himalayas | Python + dbt | feita |
-| 4 | Extração de requisitos (habilidades, anos de experiência, formação) | Claude Haiku 5.5 (Batch API); Llama 3.1 8B local como alternativa | feita |
-| 5 | Orquestração (assets, agenda diária, checagens) | Dagster | feita |
-| 6 | Cruzamento de um currículo com as vagas e página de resultado | DuckDB + HTML | feita |
+## Stages
 
-## Coleta
+| # | Stage | Tool | Status |
+|---|-------|------|--------|
+| 1 | Raw collection (Ashby, Lever, Himalayas) | Scrapy → JSONL in `data/raw` | done |
+| 2 | Staging and modeling (stg → int → marts) | DuckDB + dbt | done (without `dim_skill`, which depends on stage 4) |
+| 3 | Deduplication: postings → jobs, inside the ATS and between the ATS and Himalayas | Python + dbt | done |
+| 4 | Requirement extraction (skills, years of experience, education) | Claude Haiku 5.5 (Batch API); local Llama 3.1 8B as an alternative | done |
+| 5 | Orchestration (assets, daily schedule, checks) | Dagster | done |
+| 6 | Matching a resume against the jobs, with a results page | DuckDB + HTML | done |
+
+## Collection
 
 ```
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
 .venv/Scripts/scrapy crawl ashby
 .venv/Scripts/scrapy crawl lever
-.venv/Scripts/scrapy crawl himalayas    # HIMALAYAS_MAX_PAGINAS (padrão 5 = 100 vagas)
+.venv/Scripts/scrapy crawl himalayas    # HIMALAYAS_MAX_PAGES (default 5 = 100 jobs)
 ```
 
-Boards em `empresas.yaml`. Cada execução grava dois arquivos por fonte:
+Boards are in `companies.yaml`. Each run writes two files per source:
 
-- `<execucao>_vagas.jsonl`: payload bruto de cada vaga, mais `fonte`, `board`, `id_fonte` e `coletado_em`
-- `<execucao>_status.jsonl`: um registro por board (ou página do Himalayas) com `situacao` = `ok` | `vazio` | `erro`
+- `<run_id>_<spider>_jobs.jsonl`: the raw payload of each job, plus `source`, `board`, `source_id` and `collected_at`
+- `<run_id>_<spider>_status.jsonl`: one record per board (or Himalayas page) with `status` = `ok` | `empty` | `error` | `company_not_found`
 
-Board que falhou não vira "0 vagas": fica registrado como `erro`, com o motivo.
+A board that failed does not become "0 jobs": it is recorded as `error`, with the reason.
 
-O JSONL é separado só por `\n`. Os textos das vagas trazem U+2028 dentro das strings, então o `str.splitlines()` do Python quebra a leitura: use `split("\n")` ou um leitor de JSONL.
+The JSONL is split only by `\n`. The job texts carry U+2028 inside the strings, so Python's `str.splitlines()` breaks the reading: use `split("\n")` or a JSONL reader.
 
 ## Warehouse (dbt + DuckDB)
 
 ```
-cd armazem
+cd warehouse
 PYTHONIOENCODING=utf-8 ../.venv/Scripts/dbt build --profiles-dir .
 ```
 
-O banco fica em `data/vagas.duckdb`. Para apontar para outro lugar: `VAGAS_DUCKDB=<arquivo>` e `--vars "{raw_dir: '<pasta raw>'}"`.
+The database is `data/jobs.duckdb`. To point elsewhere: `JOBS_DUCKDB=<file>` and `--vars "{raw_dir: '<raw folder>'}"`.
 
-Estou no dbt v1 (`dbt-core` + `dbt-duckdb`, Apache 2.0). A v2 também suporta DuckDB, mas o pacote `dbt` da v2 tem licença proprietária, e o suporte do `dagster-dbt` à v2 não estava confirmado na documentação em 16/12/2026.
+I use dbt v1 (`dbt-core` + `dbt-duckdb`, Apache 2.0). v2 also supports DuckDB, but the v2 `dbt` package has a proprietary license, and `dagster-dbt` support for v2 was not confirmed in the documentation on 2026-12-16.
 
-| Modelo | Grão |
+| Model | Grain |
 |---|---|
-| `stg_ashby__vaga`, `stg_lever__vaga`, `stg_himalayas__vaga` | um anúncio, na coleta mais recente, com primeira e última vez em que foi visto |
-| `stg_coleta__status` | um registro de status da coleta |
-| `int_vaga_unificada` | um anúncio por fonte, com as colunas comuns às três |
-| `fct_anuncio_vaga` | um anúncio de vaga numa fonte |
-| `dim_empresa` | uma empresa (slug) |
-| `fct_coleta_board` | uma execução da coleta × board |
-| `fct_vaga`, `brg_anuncio_vaga` | uma vaga; ponte anúncio → vaga (deduplicação) |
-| `fct_requisito_vaga`, `brg_vaga_habilidade`, `dim_habilidade` | requisitos por vaga; vaga × habilidade; uma habilidade normalizada (extração) |
+| `stg_ashby__job`, `stg_lever__job`, `stg_himalayas__job` | one posting, in the latest collection, with the first and last time it was seen |
+| `stg_collect__status` | one collection status record |
+| `int_posting` | one posting per source, with the columns the three share |
+| `fct_job_posting` | one job posting in one source |
+| `dim_company` | one company (slug) |
+| `fct_collection_board` | one collection run × board |
+| `fct_job`, `brg_posting_job` | one job; bridge posting → job (deduplication) |
+| `fct_job_requirement`, `brg_job_skill`, `dim_skill` | requirements per job; job × skill; one normalized skill (extraction) |
 
-Valores que o staging não conhece não são encaixados em nenhuma categoria: saem como `desconhecido:<valor>` e reprovam o `accepted_values`. Seed `empresa_board` liga board de ATS à empresa. Salário fica no período original (ano, mês, hora…), sem converter.
+Values the staging layer does not know are not forced into any category: they come out as `unknown:<value>` and fail `accepted_values`. The `company_board` seed links an ATS board to its company. Salary stays in its original period (year, month, hour…), with no conversion.
 
-Testado com mutação em 16/12/2026: 13 alterações no bruto (modalidade, vínculo e período de salário desconhecidos, dois componentes de salário, mínimo maior que o máximo, título, data e empresa ausentes); cada uma reprovou ao menos um teste.
+Mutation-tested on 2026-12-16: 13 changes to the raw data (unknown workplace, employment type and salary period, two salary components, minimum above maximum, missing title, date and company); each one failed at least one test.
 
-## Deduplicação
+## Deduplication
 
 ```
-cd armazem && ../.venv/Scripts/dbt build --profiles-dir . --exclude tag:dedup
-cd .. && .venv/Scripts/python -m deduplicacao.executar data/vagas.duckdb
-cd armazem && ../.venv/Scripts/dbt build --profiles-dir . --select tag:dedup
-.venv/Scripts/python -m deduplicacao.avaliar data/vagas.duckdb   # compara com os gabaritos
+cd warehouse && ../.venv/Scripts/dbt build --profiles-dir . --exclude tag:dedup
+cd .. && .venv/Scripts/python -m dedup.run data/jobs.duckdb
+cd warehouse && ../.venv/Scripts/dbt build --profiles-dir . --select tag:dedup
+.venv/Scripts/python -m dedup.evaluate data/jobs.duckdb   # compares with the gold sets
 .venv/Scripts/python -m pytest tests
 ```
 
-**Vaga** = anúncios da mesma empresa com o mesmo título, o mesmo país e o mesmo texto. A tsmg, por exemplo, publica "AI/ML Data Contributor" 78 vezes no Lever, uma por cidade dos EUA, com a mesma descrição, e o Himalayas mostra uma por país. Escolher "o par" entre os 78 não faz sentido, por isso o resultado é um grupo, não um par.
+**Job** = postings from the same company with the same title, the same country and the same text. tsmg, for example, posts "AI/ML Data Contributor" 78 times on Lever, once per US city, with the same description, and Himalayas shows one per country. Picking "the pair" among the 78 makes no sense, so the result is a group, not a pair.
 
-1. **Grupos do ATS:** mesmo board, título normalizado igual, país ISO igual e Jaccard da descrição (trechos de 5 palavras) ≥ 0,9.
-2. **Himalayas:** a vaga procura grupos do ATS da mesma empresa com título igual, título cortado (o Himalayas corta perto de 80 caracteres) ou contido com no máximo 1 palavra a mais, nessa ordem de prioridade. O país do ATS precisa estar na lista de países do Himalayas, e o texto menor precisa estar ≥ 90% contido no maior (mínimo de 10 trechos).
-3. **Decisão:** um grupo compatível → `mesma_vaga`. Mais de um → `ambiguo`, sem juntar nada; é o caso de vagas regionais ("EMEA market") com anúncios em vários países. Nenhum → `sem_par`. Sem descrição de um dos lados não há prova de texto, então não junta.
+1. **ATS groups:** same board, equal normalized title, equal ISO country and description Jaccard (5-word shingles) ≥ 0.9.
+2. **Himalayas:** the posting looks for ATS groups from the same company with an equal title, a cut title (Himalayas cuts near 80 characters) or a contained title with at most 1 extra word, in that order of priority. The ATS country must be in the Himalayas country list, and the shorter text must be ≥ 90% contained in the longer one (at least 10 shingles).
+3. **Decision:** one compatible group → `same_job`. More than one → `ambiguous`, and nothing is merged; this is the case of regional jobs ("EMEA market") with postings in several countries. None → `no_match`. Without a description on one side there is no text evidence, so nothing is merged.
 
-Por que a nota fuzzy de título não é usada: entre "Data Verification Assistant with Chinese language" e "... with Danish language" ela passa de 0,9, e a palavra diferente é justamente a que distingue as vagas.
+Why the fuzzy title score is not used: between "Data Verification Assistant with Chinese language" and "... with Danish language" it goes above 0.9, and the differing word is exactly the one that tells the jobs apart.
 
-Resultado em 16/12/2026: 11.873 anúncios → 9.721 vagas; 332 vagas reúnem Himalayas e ATS (everai 57, tsmg 274, gofluent 1).
+Result on 2026-12-16: 11,873 postings → 9,721 jobs; 332 jobs bring Himalayas and an ATS together (everai 57, tsmg 274, gofluent 1).
 
-**Avaliação** (`deduplicacao/gabarito*.csv`, rotulados por mim lendo os anúncios; revisão humana pendente):
+**Evaluation** (`dedup/gold*.csv`, labeled by me reading the postings; human review pending):
 
-| Gabarito | Anúncios | Precisão | Revocação |
+| Gold set | Postings | Precision | Recall |
 |---|---|---|---|
-| Aleatório: amostra sorteada, sem os anúncios olhados ao ajustar as regras | 87 (50 pares, 37 sem par) | 1,0 | 1,0 |
-| Difícil: os casos que motivaram as regras | 26 (19 pares, 3 ambíguos, 2 sem prova, 2 indeterminados) | 1,0 | 1,0 |
+| Random: a drawn sample, without the postings I looked at while tuning the rules | 87 (50 pairs, 37 without a pair) | 1.0 | 1.0 |
+| Hard: the cases that motivated the rules | 26 (19 pairs, 3 ambiguous, 2 without evidence, 2 undetermined) | 1.0 | 1.0 |
 
-O gabarito aleatório só tem pares "fáceis": a amostra reflete a distribuição real, e quase todos os pares têm título, país e texto iguais. Por isso existe o difícil. Cada regra reprova pelo menos um caso dele quando é retirada:
+The random set only has "easy" pairs: the sample follows the real distribution, and almost every pair has an equal title, country and text. That is why the hard set exists. Each rule fails at least one of its cases when it is removed:
 
-| Versão | Aleatório | Difícil |
+| Version | Random | Hard |
 |---|---|---|
-| Sem checagem de país | R 0,70 | R 0,79 |
-| Título só por nota fuzzy ≥ 0,9 | R 0,92 | R 0,53 |
-| Sem comparar descrição | — | P 0,90 |
-| Jaccard no lugar da sobreposição | — | R 0,74 |
+| No country check | R 0.70 | R 0.79 |
+| Title by fuzzy score ≥ 0.9 only | R 0.92 | R 0.53 |
+| No description comparison | — | P 0.90 |
+| Jaccard instead of overlap | — | R 0.74 |
 
-Limites conhecidos: só 7 empresas aparecem nas duas fontes; nenhum par Ashby × Lever; a mercor tem 790 vagas no Himalayas e nenhuma com par (os conjuntos não se cruzam). A zoox (título "Staff" × "Senior/Staff", texto reescrito) ficou `indeterminado`.
+Known limits: only 7 companies show up in both sources; no Ashby × Lever pair; mercor has 790 jobs on Himalayas and none with a pair (the sets do not intersect). zoox (title "Staff" × "Senior/Staff", rewritten text) was left `undetermined`.
 
-## Extração de requisitos
+## Requirement extraction
 
-Provedor padrão: **Claude Haiku 5.5 pela Message Batches API** (`extracao/lote.py`, chave `ANTHROPIC_API_KEY` no `.env`). Alternativa sem custo: **llama3.1:8b no Ollama** (`extracao/executar.py`). Os dois usam o mesmo prompt, o mesmo esquema e a mesma checagem de evidência, e gravam no mesmo formato em `data/extracao/*.jsonl`. O dbt usa a extração mais recente de cada vaga.
+Default provider: **Claude Haiku 5.5 through the Message Batches API** (`extraction/batch.py`, key `ANTHROPIC_API_KEY` in `.env`). No-cost alternative: **llama3.1:8b on Ollama** (`extraction/run.py`). Both use the same prompt, the same schema and the same evidence check, and write the same format to `data/extraction/*.jsonl`. dbt uses the latest extraction of each job.
 
 ```
-.venv/Scripts/python -m extracao.lote executar data/vagas.duckdb      # envia as pendentes e coleta no fim
-.venv/Scripts/python -m extracao.lote coletar data/vagas.duckdb <batch_id> --so-erros   # recoleta sem custo
-.venv/Scripts/python -m extracao.revalidar data/vagas.duckdb          # reaplica a checagem às respostas guardadas, sem custo
+.venv/Scripts/python -m extraction.batch run data/jobs.duckdb      # sends the pending jobs and collects at the end
+.venv/Scripts/python -m extraction.batch collect data/jobs.duckdb <batch_id> --errors-only   # collects again at no cost
+.venv/Scripts/python -m extraction.revalidate data/jobs.duckdb     # reapplies the check to the stored answers, at no cost
 ```
 
-**Nomes de habilidade:** na `dim_habilidade`, a chave é a grafia normalizada (minúsculas, sem acento e sem pontuação, com letras de qualquer alfabeto): "Node.js" = "nodejs", "inglés" = "inglês". Sinônimos vêm do seed `habilidade_alias`: 95 apelidos, todos conferidos nos dados, como "MS Excel" → Excel, "Deutsch" → German e "Google Cloud" → GCP. Siglas com barra (CI/CD, A/B, UI/UX, TCP/IP) não são separadas; antes "A/B testing" virava a habilidade "A", que aparecia em 40 empresas. Resultado em 16/12/2026: de 26.141 para 25.716 habilidades. Mais pedidas por número de empresas: English 398, Excel 287, Python 241, CRM 213, Microsoft Office 202, SQL 201, AI 193, AWS 192.
+**Skill names:** in `dim_skill`, the key is the normalized spelling (lowercase, no accents and no punctuation, keeping letters of any alphabet): "Node.js" = "nodejs", "inglés" = "inglês". Synonyms come from the `skill_alias` seed: 95 aliases, all checked against the data, such as "MS Excel" → Excel, "Deutsch" → German and "Google Cloud" → GCP. Acronyms with a slash (CI/CD, A/B, UI/UX, TCP/IP) are not split; before that, "A/B testing" became the skill "A", which showed up in 40 companies. Result on 2026-12-16: from 26,141 down to 25,716 skills. Most requested by number of companies: English 398, Excel 287, Python 241, CRM 213, Microsoft Office 202, SQL 201, AI 193, AWS 192.
 
-**Execução completa em 16/12/2026:** um lote de 9.713 vagas terminou em cerca de 10 minutos e custou US$ 3,07 (mais US$ 0,0009 do lote de teste). Resultado:
-- 9.716 vagas `ok` e 6 `sem_texto`;
-- 95.029 pares vaga × habilidade, 26.141 habilidades distintas;
-- 332 vagas voltaram primeiro como erro: o modelo listou mais de 25 habilidades e o esquema local rejeitava a resposta inteira. Tirei o limite e recoletei sem custo.
+**Full run on 2026-12-16:** a batch of 9,713 jobs finished in about 10 minutes and cost US$ 3.07 (plus US$ 0.0009 for the test batch). Result:
+- 9,716 jobs `ok` and 6 `no_text`;
+- 95,029 job × skill pairs, 26,141 distinct skills;
+- 332 jobs first came back as errors: the model listed more than 25 skills and the local schema rejected the whole answer. I removed the limit and collected them again at no cost.
 
-| Gabarito de teste (10 vagas) | Cobertura | Precisão | Anos |
+| Test gold set (10 jobs) | Coverage | Precision | Years |
 |---|---|---|---|
-| llama3.1:8b | 0,60 | 0,57 | 9/10 |
-| Haiku 5.5, piloto | 0,85 | 0,78 | 10/10 |
-| Haiku 5.5, lote de produção | 0,83 | 0,82 | 10/10 |
-| Haiku 5.5, só habilidades `recorrente` | 0,62 | 0,86 | 10/10 |
+| llama3.1:8b | 0.60 | 0.57 | 9/10 |
+| Haiku 5.5, pilot | 0.85 | 0.78 | 10/10 |
+| Haiku 5.5, production batch | 0.83 | 0.82 | 10/10 |
+| Haiku 5.5, `recurring` skills only | 0.62 | 0.86 | 10/10 |
 
-### Llama local
+### Local Llama
 
 ```
 ollama pull llama3.1:8b
-.venv/Scripts/python -m extracao.executar data/vagas.duckdb            # retoma de onde parou
-.venv/Scripts/python -m extracao.avaliar data/vagas.duckdb extracao/gabarito_teste.json [ollama|claude]
+.venv/Scripts/python -m extraction.run data/jobs.duckdb            # resumes where it stopped
+.venv/Scripts/python -m extraction.evaluate data/jobs.duckdb extraction/gold_test.json [ollama|claude]
 ```
 
-Cada vaga (o anúncio representante de `fct_vaga`) vai ao `llama3.1:8b` com saída restrita a um esquema JSON. O resultado é gravado em `data/extracao/llama3.1-8b_v3.jsonl`, só por acréscimo, para não travar o DuckDB durante horas.
+Each job (the representative posting of `fct_job`) goes to `llama3.1:8b` with the output restricted to a JSON schema. The result is written to `data/extraction/llama3.1-8b_v3.jsonl`, append-only, so DuckDB is not locked for hours.
 
-**O que entra no resultado:**
-- **Habilidade:** só com prova. O modelo cita o trecho; o trecho precisa estar no texto da vaga e o nome precisa estar no trecho. Listas ("Python, PyTorch and Hugging Face") são separadas, e cada item precisa da própria prova. Diploma, anos, carteira de motorista e traços de personalidade são descartados. O que foi rejeitado fica gravado com o motivo.
-- **Anos de experiência:** o número precisa estar no trecho citado.
-- **Senioridade:** vem do título, por regra, só quando há palavra explícita (Senior, SSr, Lead, Manager...). O modelo acertou 5 de 10; ele marcava `mid` em "Mid-Market".
-- **Trava contra corte silencioso:** prompt maior que `num_ctx - num_predict` é erro, porque o Ollama corta o começo do prompt sem avisar. Resposta cortada e JSON fora do esquema também são erro, gravados com o motivo.
+**What makes it into the result:**
+- **Skill:** only with evidence. The model quotes the passage; the passage must be in the job text and the name must be in the passage. Lists ("Python, PyTorch and Hugging Face") are split, and each item needs its own evidence. Degrees, years, driver's licenses and personality traits are discarded. What was rejected is written down with the reason.
+- **Years of experience:** the number must be in the quoted passage.
+- **Seniority:** comes from the title, by rule, only when there is an explicit word (Senior, SSr, Lead, Manager...). The model got 5 of 10 right; it marked `mid` on "Mid-Market".
+- **Guard against silent truncation:** a prompt longer than `num_ctx - num_predict` is an error, because Ollama cuts the start of the prompt without warning. A cut answer and JSON outside the schema are errors too, written down with the reason.
 
-**Avaliação em 16/12/2026** (`extracao/gabarito_*.json`, rotulados por mim lendo as vagas; revisão humana pendente):
+**Evaluation on 2026-12-16** (`extraction/gold_*.json`, labeled by me reading the jobs; human review pending):
 
-| Gabarito | Vagas | Cobertura | Precisão | Anos | Senioridade |
+| Gold set | Jobs | Coverage | Precision | Years | Seniority |
 |---|---|---|---|---|---|
-| Ajuste: usado para escrever o prompt e as regras | 10 | 0,60 | 0,75 | 10/10 | 10/10 |
-| Teste: rotulado antes de rodar o modelo | 10 | 0,60 | 0,57 | 9/10 | 10/10 (todas `not_stated`) |
+| Tuning: used to write the prompt and the rules | 10 | 0.60 | 0.75 | 10/10 | 10/10 |
+| Test: labeled before running the model | 10 | 0.60 | 0.57 | 9/10 | 10/10 (all `not_stated`) |
 
-**Comparação de modelos nas mesmas 20 vagas do piloto (prompt v2):** `llama3.2` 3B aproveitou 23% das habilidades e capturou anos em 2 vagas; `llama3.1:8b` aproveitou 68% e capturou anos em 9. Com `num_ctx` 16384, o 8B ficava 8% na CPU e levava ~15 s por vaga; com 8192 roda 100% na GPU (RTX 3070, 8 GB) e leva ~7 s, o que dá cerca de 19 h para as 9.721 vagas.
+**Model comparison on the same 20 pilot jobs (prompt v2):** `llama3.2` 3B kept 23% of the skills and captured years in 2 jobs; `llama3.1:8b` kept 68% and captured years in 9. With `num_ctx` 16384, the 8B ran 8% on the CPU and took ~15 s per job; with 8192 it runs 100% on the GPU (RTX 3070, 8 GB) and takes ~7 s, which comes to about 19 h for the 9,721 jobs.
 
-**Limites do Llama:** precisão de 0,57 fora do conjunto de ajuste, com ruído de itens genéricos ("technical fluency", "Customer Service"). Na RTX 3070 a geração caiu de 48 para 20 tokens/s com outros programas usando a GPU, o que daria uns 2 dias para todas as vagas.
+**Llama limits:** precision of 0.57 outside the tuning set, with noise from generic items ("technical fluency", "Customer Service"). On the RTX 3070 generation dropped from 48 to 20 tokens/s with other programs using the GPU, which would mean about 2 days for all the jobs.
 
-## Orquestração (Dagster)
+## Orchestration (Dagster)
 
 ```
 set DAGSTER_HOME=%CD%\.dagster        (PowerShell: $env:DAGSTER_HOME="$PWD\.dagster")
-.venv/Scripts/dagster dev -m orquestracao.definitions      # interface em http://localhost:3000
+.venv/Scripts/dagster dev -m orchestration.definitions      # UI at http://localhost:3000
 ```
 
-São 22 assets, com a ordem dada pelas dependências:
+There are 23 assets (counted on 2026-12-21), ordered by their dependencies:
 
 ```
-coleta/{ashby,lever,himalayas,himalayas_empresa}  (Scrapy)
-  -> dbt_base      (dbt build sem as tags dedup e extracao)
-  -> dedup/*       (deduplicacao.executar)
-  -> dbt_dedup     (fct_vaga, brg_anuncio_vaga)
-  -> extracao/requisitos_jsonl  (llama3.1:8b; retoma de onde parou)
-  -> dbt_extracao  (fct_requisito_vaga, brg_vaga_habilidade, dim_habilidade)
+collect/{ashby,lever,himalayas,himalayas_company}  (Scrapy)
+  -> dbt_base        (dbt build without the dedup and extraction tags)
+  -> dedup/*         (dedup.run)
+  -> dbt_dedup       (fct_job, brg_posting_job)
+  -> extraction/requirements_jsonl  (Claude Batch API by default; EXTRACTION_PROVIDER=ollama for llama3.1:8b)
+  -> dbt_extraction  (fct_job_requirement, brg_job_skill, dim_skill)
 ```
 
-- O job `pipeline_diario` roda todos os assets às 06:00 (America/Sao_Paulo).
-- Cada coleta tem o check `sem_board_com_erro`, de severidade aviso. O asset falha se a coleta não trouxer nenhuma vaga.
-- Os testes do dbt aparecem como asset checks.
-- Os modelos de staging que leem arquivos (JSONL da coleta e da extração) estão ligados aos assets Python por `orquestracao.definitions.Tradutor`.
-- O protobuf está fixado abaixo da 7 e o `grpcio-health-checking` na 1.80.1: o dbt-core 1.12 exige protobuf < 7, e o `grpcio-health-checking` 1.86 que o Dagster instala exige protobuf ≥ 7.35 (conferido em 16/12/2026).
+- The `daily_pipeline` job runs every asset at 06:00 (America/Sao_Paulo).
+- Each collection has the `no_board_with_error` check, with warning severity. The asset fails if the collection brings no jobs.
+- The dbt tests show up as asset checks.
+- The staging models that read files (collection and extraction JSONL) are linked to the Python assets by `orchestration.definitions.Translator`.
+- protobuf is pinned below 7 and `grpcio-health-checking` at 1.80.1: dbt-core 1.12 requires protobuf < 7, and the `grpcio-health-checking` 1.86 that Dagster installs requires protobuf ≥ 7.35 (checked on 2026-12-16).
 
-**Chave da vaga estável:** a cada execução, o grupo herda a chave anterior que a maioria dos seus anúncios tinha (`deduplicacao.agrupamento.estabilizar`). Assim, um anúncio novo não muda a chave e não obriga a refazer a extração paga. O representante da vaga (`fct_vaga.chave_representante`) é escolhido à parte: anúncio do ATS antes do Himalayas, depois a menor chave.
+**Stable job key:** on every run, the group inherits the previous key that most of its postings had (`dedup.grouping.stabilize`). That way a new posting does not change the key and does not force the paid extraction to be redone. The job's representative (`fct_job.representative_key`) is chosen separately: an ATS posting before Himalayas, then the smallest key.
 
-## Radar de vagas (cruzamento com um currículo)
+## Job radar (matching against a resume)
 
 ```
-# perfil/perfil.json (fora do git): habilidades, anos de experiência, senioridades aceitas, país
-.venv/Scripts/python -m analise.compatibilidade data/vagas.duckdb perfil/perfil.json data/analise/compatibilidade.json
-.venv/Scripts/python -m analise.busca_foco perfil/perfil.json data/analise/foco_himalayas.json   # opcional
-.venv/Scripts/python -m analise.busca_ampla data/vagas.duckdb perfil/perfil.json data/analise/busca_ampla.json   # opcional
-.venv/Scripts/python -m analise.gerar_pagina data/analise/compatibilidade.json data/analise/radar_vagas.html
+# profile/profile.json (outside git): skills, years of experience, accepted seniorities, country
+.venv/Scripts/python -m analysis.match data/jobs.duckdb profile/profile.json data/analysis/match.json
+.venv/Scripts/python -m analysis.focused_search profile/profile.json data/analysis/focused_himalayas.json   # optional
+.venv/Scripts/python -m analysis.broad_search data/jobs.duckdb profile/profile.json data/analysis/broad_search.json   # optional
+.venv/Scripts/python -m analysis.render_page data/analysis/match.json data/analysis/job_radar.html
 ```
 
-Nada aqui chama API paga.
+Nothing here calls a paid API.
 
-- **Nota de cada vaga:** peso das habilidades da vaga que o perfil tem ÷ (peso de todas + suavização).
-  - O peso é a raridade da habilidade entre as empresas, `log(E / empresas que pedem)`. Habilidade obrigatória pesa 1 e desejável pesa 0,5.
-  - A suavização impede que uma vaga com 3 habilidades genéricas fique acima de vagas com 12 em comum.
-  - Idiomas não contam a favor.
-- **Filtros:** local (aceita o país do perfil ou é remota sem país), senioridade pelo título, anos mínimos e pelo menos 3 habilidades em comum.
-- **Lacunas:** habilidades obrigatórias que faltam no perfil, contadas por empresa entre as 300 vagas de maior nota.
-- **Busca direta (`busca_foco`):** consulta a busca do Himalayas por termos de uma área (aqui, scraping e crawling) e conta as habilidades do perfil no texto da vaga, sem extração por modelo. Existe porque a amostra de boards pode não ter vagas da área: em 16/12/2026, nenhuma das 39 vagas que pediam scraping era de scraping. O título "reverse engineer" só entra quando o texto da vaga fala de scraping ou anti-bot; em 21/12/2026 isso trouxe duas vagas da Zyte, e "bot detection" no título trouxe uma da Bright Data.
+- **Score of each job:** weight of the job's skills that the profile has ÷ (weight of all of them + smoothing).
+  - The weight is the skill's rarity among companies, `log(C / companies that ask for it)`. A required skill weighs 1 and a preferred one 0.5.
+  - The smoothing keeps a job with 3 generic skills from ranking above jobs with 12 in common.
+  - Spoken languages do not count in favor.
+- **Filters:** location (accepts the profile's country or is remote with no country), seniority from the title, minimum years and at least 3 skills in common.
+- **Gaps:** required skills missing from the profile, counted by company among the 300 jobs with the highest score.
+- **Direct search (`focused_search`):** queries the Himalayas search with terms from one field (here, scraping and crawling) and counts the profile skills in the job text, without model extraction. It exists because the board sample may have no jobs in the field: on 2026-12-16, none of the 39 jobs that asked for scraping was a scraping job. The title "reverse engineer" only counts when the job text talks about scraping or anti-bot; on 2026-12-21 that brought two Zyte jobs, and "bot detection" in the title brought one from Bright Data.
+- **Brazilian companies (`broad_search`):** collects the public Greenhouse API of 14 Brazilian companies (Arco, BTG Pactual, Stone, C6 Bank, XP, QuintoAndar, Inter, Wellhub, EBANX, VTEX, Jusbrasil, Wildlife, Blip, RD Station) and the issues from the last 120 days of job repositories on GitHub (backend-br, soujava, frontendbr, CocoaHeadsBrasil, datascience-br). Also Nubank and Belvo (Ashby), Kavak (Lever), Serasa Experian (SmartRecruiters, Brazil only) and BigDataCorp (Workable), found through the links on their careers pages. On 2026-12-16 that came to 1,768 jobs. Since 2026-12-21, also companies that sell scraping: Zyte (Workable), Apify, Exa and Firecrawl (Ashby) and ZenRows (Greenhouse), with the platform checked through each one's API. In that day's search they had 121 jobs, none with Brazil or Latin America in the location; they are there to flag when they open one. Also two anti-bot companies: Fingerprint (Greenhouse), whose job texts say it hires remotely "from almost any country", and HUMAN Security (Ashby). In the 2026-12-21 search they had 11 and 9 jobs. It ranks by the weight of the profile skills that show up in the text, with no model.
+- **Left out by platform:** Neoway uses Gupy; Semantix uses InHire, which has no documented public API. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico and ClearSale did not show the platform in the HTML of their careers page (or blocked access).
+- **Gupy, left out:** its terms of use (version of 2026-07-01) forbid aggregating, copying or duplicating parts of the service, including expired job openings.
 
-- **Empresas brasileiras (`busca_ampla`):** coleta a API pública da Greenhouse de 14 empresas brasileiras (Arco, BTG Pactual, Stone, C6 Bank, XP, QuintoAndar, Inter, Wellhub, EBANX, VTEX, Jusbrasil, Wildlife, Blip, RD Station) e as issues dos últimos 120 dias de repositórios de vagas no GitHub (backend-br, soujava, frontendbr, CocoaHeadsBrasil, datascience-br). Também Nubank e Belvo (Ashby), Kavak (Lever), Serasa Experian (SmartRecruiters, só Brasil) e BigDataCorp (Workable), achadas pelos links das páginas de carreira. Em 16/12/2026 foram 1.768 vagas. Desde 21/12/2026, também empresas que vendem scraping: Zyte (Workable), Apify, Exa e Firecrawl (Ashby) e ZenRows (Greenhouse), com a plataforma conferida pela API de cada uma. Na busca desse dia (`data/analise/busca_ampla_20261221b.json`) elas tinham 121 vagas, nenhuma com Brasil ou América Latina no local; entram para avisar quando abrirem uma. Também duas empresas de anti-bot: Fingerprint (Greenhouse), cujas vagas dizem que contrata remoto "from almost any country", e HUMAN Security (Ashby). Na busca de 21/12/2026 (`data/analise/busca_ampla_20261221c.json`) elas tinham 11 e 9 vagas. Ordena pelo peso das habilidades do perfil que aparecem no texto, sem modelo.
-- **Fora por plataforma:** Neoway usa a Gupy; Semantix usa a InHire, que não tem API pública documentada. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico e ClearSale não mostraram a plataforma no HTML da página de carreiras (ou bloquearam o acesso).
-- **Gupy, fora:** os termos de uso (versão de 01/07/2026) proíbem "agregar, copiar ou duplicar partes do Gupy Recrutamento e Seleção, incluindo oportunidades de trabalho expiradas".
+The generated page embeds the profile and stays in `data/`, outside git.
 
-A página gerada embute o perfil e fica em `data/`, fora do git.
+### API behavior (checked on 2026-12-16)
 
-### Comportamento das APIs (conferido em 16/12/2026)
+- **Ashby** `api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true`: returns `{"jobs": [...]}`. A board that does not exist gives HTTP 404 with the body `Not Found`.
+- **Lever** `api.lever.co/v0/postings/{board}?mode=json`: returns a list, which may be empty. A board that does not exist gives 404 with `{"ok": false, "error": "Document not found"}`.
+- **Himalayas** `himalayas.app/jobs/api?limit=20&cursor=...`: general feed with `totalCount` above 124 thousand. The offset is deprecated and the cursor is the recommended path (the `comments` field of the response). `applicationLink` points to Himalayas itself, so deduplication with Ashby/Lever cannot use the URL.
 
-- **Ashby** `api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true`: devolve `{"jobs": [...]}`. Board inexistente dá HTTP 404 com corpo `Not Found`.
-- **Lever** `api.lever.co/v0/postings/{board}?mode=json`: devolve uma lista, que pode vir vazia. Board inexistente dá 404 com `{"ok": false, "error": "Document not found"}`.
-- **Himalayas** `himalayas.app/jobs/api?limit=20&cursor=...`: feed geral com `totalCount` acima de 124 mil. O offset está depreciado e o cursor é o caminho indicado (campo `comments` da resposta). O `applicationLink` aponta para o próprio Himalayas, então a deduplicação com Ashby/Lever não pode usar a URL.
+## License
 
-## Licença
-
-O código está sob a [licença MIT](LICENSE). Os títulos de vagas nos gabaritos (`deduplicacao/`, `extracao/`) vêm dos anúncios públicos das empresas e não são cobertos pela licença MIT.
+The code is under the [MIT license](LICENSE). The job titles in the gold sets (`dedup/`, `extraction/`) come from the companies' public postings and are not covered by the MIT license.

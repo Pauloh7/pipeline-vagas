@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: int_posting
+    description: One posting per source, with the columns common to the three sources.
+    columns:
+      - name: posting_key
+        data_tests: [unique, not_null]
+      - name: company_slug
+        description: Null for Ashby/Lever when the board is missing from the company_board seed.
+        data_tests: [not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: url
+        data_tests: [not_null]
+      - name: workplace
+        description: A value outside the list shows up as 'unknown:<value>' and fails the test.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [remote, hybrid, onsite, not_stated]
+      - name: workplace_origin
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [source_field, source_docs]
+      - name: employment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [full_time, part_time, full_or_part_time, internship, contract, temporary, volunteer, other, not_stated]
+      - name: salary_period
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [year, month, biweek, week, day, hour]
+      - name: salary_component_count
+        description: Ashby can have more than one 'Salary' component; only the first is read, so more than one fails.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: published_at
+        description: Ashby publishedAt; Himalayas pubDate; Lever createdAt (when the job was created in Lever, the public API has no publication date).
+        data_tests: [not_null]
+
+  - name: dim_company
+    columns:
+      - name: company_key
+        data_tests: [unique, not_null]
+
+  - name: fct_job_posting
+    description: Grain = one job posting in one source.
+    columns:
+      - name: posting_key
+        data_tests: [unique, not_null]
+      - name: company_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+
+  - name: fct_collection_board
+    description: Grain = collection run x board.
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [ok, empty, error, company_not_found]
+
+seeds:
+  - name: company_board
+    description: ATS board (Ashby/Lever) -> company. Every board in companies.yaml must be here.
+    columns:
+      - name: board
+        data_tests: [not_null]
+  - name: skill_alias
+    description: Normalized spelling (lowercase, no accents or punctuation) -> canonical name. Only aliases that appear in the data (checked on 16/12/2026).
+    columns:
+      - name: spelling
+        data_tests: [unique, not_null]
+      - name: canonical
+        data_tests: [not_null]

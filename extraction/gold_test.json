@@ -1,0 +1,141 @@
+[
+ {
+  "job_key": "7804cbc34ab09945865b56e0fa6e4dc5",
+  "title": "Seasonal Retail Sales Associate",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "cash register"
+  ]
+ },
+ {
+  "job_key": "2564650e3a625b62ce40689bc7040e7a",
+  "title": "Retail Key Holder",
+  "seniority": "not_stated",
+  "min_years_experience": 1,
+  "skills": [
+   "cash handling",
+   "inventory management",
+   "cash register",
+   "scanners",
+   "basic math"
+  ]
+ },
+ {
+  "job_key": "f1f6eb5fc5b757d72834d8adb21dadd6",
+  "title": "Chauffeur / Convoyeur",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": []
+ },
+ {
+  "job_key": "ccb5180d4a8fc233e05fdfc7e1b9aefc",
+  "title": "Software Engineer, Financial Engineering",
+  "seniority": "not_stated",
+  "min_years_experience": 5,
+  "skills": [
+   "API design",
+   "data modeling",
+   "storage systems",
+   "transactional workflows",
+   "event-driven architecture",
+   "distributed systems",
+   "observability",
+   "payments",
+   "billing",
+   "reconciliation"
+  ]
+ },
+ {
+  "job_key": "fb76ab6466d5c2e9af65567fc408d439",
+  "title": "Data Engineer, Core Experimentation",
+  "seniority": "not_stated",
+  "min_years_experience": 3,
+  "skills": [
+   "Python",
+   "Scala",
+   "Java",
+   "Hadoop",
+   "Flink",
+   "HDFS",
+   "S3",
+   "Airflow",
+   "Dagster",
+   "Prefect",
+   "Spark",
+   "ETL",
+   "data pipelines",
+   "data warehouse"
+  ]
+ },
+ {
+  "job_key": "eec464a66c4ca51fb73c1e0201610536",
+  "title": "Mechanical Engineering Expert",
+  "seniority": "not_stated",
+  "min_years_experience": 5,
+  "skills": [
+   "SolidWorks",
+   "CATIA",
+   "NX",
+   "Creo",
+   "AutoCAD",
+   "ANSYS",
+   "Abaqus",
+   "MATLAB",
+   "ASME",
+   "ASTM",
+   "ISO",
+   "GD&T",
+   "mechanical design",
+   "thermal systems",
+   "large language models"
+  ]
+ },
+ {
+  "job_key": "243032cc43b56e9798a606cad28aa826",
+  "title": "Project Manager - AI first venture",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "AI tools",
+   "German",
+   "project management"
+  ]
+ },
+ {
+  "job_key": "6888ed08dc123da2386c791518bfeb70",
+  "title": "Mental Health Specialist",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "CBT",
+   "ACT",
+   "DBT",
+   "PHQ-9",
+   "GAD-7",
+   "measurement-based care",
+   "therapy"
+  ]
+ },
+ {
+  "job_key": "3a4805db447b77f5471425bdbcda61e9",
+  "title": "Corporate English Trainer",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "English",
+   "teaching",
+   "video conferencing"
+  ]
+ },
+ {
+  "job_key": "264de87cc431272d7cc987a9d89d898b",
+  "title": "AI Evaluation Specialist",
+  "seniority": "not_stated",
+  "min_years_experience": null,
+  "skills": [
+   "rubrics",
+   "LLM evaluations"
+  ]
+ }
+]
