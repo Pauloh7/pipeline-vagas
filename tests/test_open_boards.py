@@ -1,8 +1,8 @@
 """Header lines and feed items taken from the real sources on 22/12/2026."""
 import pytest
 
-from analysis.broad_search import _join_locations, _short, is_scraping_role
-from analysis.open_boards import parse_hn_post, parse_oxylabs_page, parse_wwr_feed, reach
+from analysis.broad_search import _join_locations, _short, is_scraping_role, without_repeats
+from analysis.open_boards import parse_hn_post, parse_jobgether_job, parse_oxylabs_page, parse_wwr_feed, reach
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -120,3 +120,31 @@ def test_oxylabs_page():
 def test_oxylabs_page_with_unknown_layout_is_an_error(page):
     with pytest.raises(ValueError):
         parse_oxylabs_page("u", page)
+
+
+def _jobgether(location, title="Reverse Engineer", terms=("scraping",)):
+    return parse_jobgether_job({"id": "1", "title": title, "company": "SearchApi ", "url": "https://jobgether.com/offer/1",
+                                "location": location, "postedAt": "2026-12-06T10:00:00.000Z"}, list(terms))
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("South America, Latin America, Brazil", "brazil"),
+    ("Anywhere", "check"),
+    ("United States, California (USA)", "outside"),
+    (None, "check"),
+])
+def test_jobgether_reach(location, expected):
+    assert _jobgether(location)["reach"] == expected
+
+
+def test_jobgether_ambiguous_title_needs_a_scraping_term():
+    found, other = _jobgether("Brazil"), _jobgether("Brazil", terms=("reverse engineer",))
+    assert (found["company"], found["date"]) == ("SearchApi", "2026-12-06")
+    assert is_scraping_role(found["title"], found["text"])
+    assert not is_scraping_role(other["title"], other["text"])
+
+
+def test_jobgether_job_already_on_the_company_board_is_dropped():
+    board = [{"company": "SearchApi", "title": "Reverse engineer"}]
+    new = _jobgether("Brazil", title="Crawler Engineer")
+    assert without_repeats([_jobgether("Brazil"), new], board) == [new]

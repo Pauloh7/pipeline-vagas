@@ -1,10 +1,12 @@
-"""International job boards read by broad_search: Hacker News, We Work Remotely and Oxylabs. No cost.
+"""International job boards read by broad_search: Hacker News, We Work Remotely, Jobgether and Oxylabs. No cost.
 
 Hacker News: the monthly "Ask HN: Who is hiring?" thread, through the public Algolia API
 (hn.algolia.com/api). One top-level comment = one company; the first line follows a loose
 convention, "Company | Role | Location | REMOTE (Country)".
 We Work Remotely: the public RSS feeds of the programming categories. On 22/12/2026 its terms
 of use had no clause against automated reading, and the site offers the feeds.
+Jobgether: its public search API for job assistants (jobgether.com/astroapi/ai/jobs/docs), no key. It has no
+job description, and the job pages refuse scripts, so each result has to be read at the company's own site.
 Oxylabs: its own careers site, through the sitemap; robots.txt allowed every page on 22/12/2026.
 """
 import html
@@ -12,6 +14,7 @@ import json
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import timezone
@@ -31,6 +34,10 @@ WWR_FEEDS = [
     "remote-devops-sysadmin-jobs", "all-other-remote-jobs",
 ]
 MAX_FIELD = 70
+JOBGETHER_API = "https://jobgether.com/astroapi/ai/jobs.json?"
+JOBGETHER_TERMS = ["web scraping", "scraping", "crawler", "web crawling", "data acquisition", "data extraction", "anti-bot", "reverse engineer"]
+JOBGETHER_DAYS = 90
+"""Maximum the API accepts. Without it, jobs from seven months before still showed up."""
 OXYLABS_SITEMAP = "https://career.oxylabs.io/sitemap.xml"
 NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError)
 NOT_A_JOB = re.compile(r"applications? closed|no longer accepting|position (is )?filled|^\W*closed\b|^\W*seeking work", re.I)
@@ -168,6 +175,39 @@ def we_work_remotely() -> tuple[list[dict], dict]:
         status[feed] = len(new) if parsed else "error: feed without items"
         time.sleep(0.5)
     return list(jobs.values()), status
+
+
+def parse_jobgether_job(job: dict, terms: list[str]) -> dict:
+    """One result of the Jobgether search. With no description, the text is the search terms that found the job."""
+    places = [x.strip() for x in (job.get("location") or "").split(",") if x.strip()]
+    scope = reach("Remote | " + " | ".join(places))
+    return {
+        "source": "jobgether", "company": job["company"].strip(), "title": job["title"].strip(), "location": "; ".join(places),
+        # "Anywhere" is not reliable: on 22/12/2026 it was on a Softgic job that other boards limit to Mexico
+        "reach": "check" if scope == "worldwide" else scope,
+        "url": job["url"], "date": (job.get("postedAt") or "")[:10], "text": "Found by: " + ", ".join(terms),
+    }
+
+
+def jobgether() -> tuple[list[dict], dict]:
+    """Jobs that accept Brazil found by the scraping terms; one found by several terms counts once."""
+    found, failed = {}, []
+    for term in JOBGETHER_TERMS:
+        page, more = 1, True
+        while more and page <= 10:  # the API stops at page 10
+            query = {"keyword": term, "locations": "brazil", "postedWithin": JOBGETHER_DAYS, "limit": 25, "page": page}
+            try:
+                d = json.loads(_read(JOBGETHER_API + urllib.parse.urlencode(query)))
+                for j in d["jobs"]:
+                    found.setdefault(j["id"], (j, []))[1].append(term)
+                more = d["pagination"]["hasMore"]
+            except (*NETWORK_ERRORS, KeyError, ValueError) as e:
+                failed.append(f"{term}: {e}")
+                break
+            page += 1
+            time.sleep(0.5)
+    jobs = [parse_jobgether_job(j, terms) for j, terms in found.values()]
+    return jobs, {"Jobgether": f"error: {'; '.join(failed)}" if failed else len(jobs)}
 
 
 def parse_oxylabs_page(url: str, page: str) -> dict:

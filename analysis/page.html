@@ -194,7 +194,7 @@ td a { color: var(--accent); }
   </section>
 
   <section aria-labelledby="h-broad" style="display:grid; gap:12px;" id="sec-broad">
-    <h2 id="h-broad">Jobs from company boards, Hacker News, We Work Remotely and GitHub</h2>
+    <h2 id="h-broad">Jobs from company boards, Hacker News, We Work Remotely, Jobgether and GitHub</h2>
     <p class="muted" id="sub-broad"></p>
     <div class="filters" role="search" style="position:static;">
       <div class="field"><label for="b-text">Search role, company or skill</label>
@@ -204,12 +204,13 @@ td a { color: var(--accent); }
           <option value="all">All sources</option>
           <option value="hackernews">Hacker News only (Who is hiring?)</option>
           <option value="weworkremotely">We Work Remotely only</option>
+          <option value="jobgether">Jobgether only</option>
           <option value="greenhouse">Greenhouse only</option>
           <option value="ashby">Ashby only</option>
           <option value="oxylabs">Oxylabs only</option>
           <option value="lever">Lever only</option>
           <option value="smartrecruiters">SmartRecruiters only (Serasa Experian)</option>
-          <option value="workable">Workable only (BigDataCorp, Zyte)</option>
+          <option value="workable">Workable only (BigDataCorp, Zyte, Joom)</option>
           <option value="github">GitHub only</option>
         </select></div>
       <div class="field"><label for="b-field">Roles</label>
@@ -403,11 +404,11 @@ td a { color: var(--accent); }
     const nGh = sum(gh), nGit = sum(git), hn = B.status.hackernews || {}, wwr = B.status.weworkremotely || {};
     const failed = Object.values(B.status).flatMap((o) => Object.entries(o)).filter(([, x]) => typeof x !== "number").map(([k]) => k);
     const REACH = { brazil: "Brazil or Latin America", worldwide: "Worldwide", check: "Remote, check the country" };
-    $("sub-broad").textContent = `Collected on ${date(B.searched_at.slice(0, 10))}: ${fmt(nGh)} jobs from ${Object.keys(gh).length} companies (Greenhouse, Ashby, Lever, SmartRecruiters, Workable and the Oxylabs careers site) and ${fmt(nGit)} jobs opened in the last ${B.github_window_days} days in ${Object.keys(git).length} GitHub job repositories, plus ${fmt(sum(hn))} posts in ${Object.keys(hn).length} monthly Hacker News threads and ${fmt(sum(wwr))} jobs on We Work Remotely.${failed.length ? ` Not read this time: ${failed.join(", ")}.` : ""} Sorted by the weight of your skills that show up in the text, without model extraction. Gupy (where Neoway posts) is left out: its terms of use forbid aggregating or copying the jobs.`;
+    $("sub-broad").textContent = `Collected on ${date(B.searched_at.slice(0, 10))}: ${fmt(nGh)} jobs from ${Object.keys(gh).length} companies (Greenhouse, Ashby, Lever, SmartRecruiters, Workable and the Oxylabs careers site) and ${fmt(nGit)} jobs opened in the last ${B.github_window_days} days in ${Object.keys(git).length} GitHub job repositories, plus ${fmt(sum(hn))} posts in ${Object.keys(hn).length} monthly Hacker News threads and ${fmt(sum(wwr))} jobs on We Work Remotely. Jobgether is searched by scraping terms only, for jobs that accept Brazil; it gives no description, so read the job at the company's site.${failed.length ? ` Not read this time: ${failed.join(", ")}.` : ""} Sorted by the weight of your skills that show up in the text, without model extraction. Gupy (where Neoway posts) is left out: its terms of use forbid aggregating or copying the jobs.`;
     const IDX = B.jobs.map((r) => [r, [r.title, r.company, r.location, ...r.in_common].join(" ").toLowerCase()]);
     const row = (r) => `<tr>
       <td class="data">${r.score.toFixed(0)}</td>
-      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", oxylabs: "Oxylabs careers site", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable", hackernews: "Hacker News", weworkremotely: "We Work Remotely"})[r.source] || r.source}</span></td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", oxylabs: "Oxylabs careers site", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable", hackernews: "Hacker News", weworkremotely: "We Work Remotely", jobgether: "Jobgether"})[r.source] || r.source}</span></td>
       <td>${esc(r.location || "not stated")}${REACH[r.reach] ? `<br><span class="tag ${r.reach === "check" ? "" : "location-brazil"}">${REACH[r.reach]}</span>` : ""}</td>
       <td class="data">${date(r.date)}</td>
       <td><div class="chips">${chips(r.in_common.slice(0, 12), "has")}${r.in_common.length > 12 ? `<span class="chip preferred">+${r.in_common.length - 12}</span>` : ""}</div></td></tr>`;

@@ -28,7 +28,7 @@ import duckdb
 
 from .focused_search import in_common
 from .match import load_aliases, spelling
-from .open_boards import hacker_news, oxylabs, reach, we_work_remotely
+from .open_boards import hacker_news, jobgether, oxylabs, reach, we_work_remotely
 
 UA = {"User-Agent": "pipeline-vagas/0.1 (personal project)", "Accept": "application/json"}
 
@@ -48,7 +48,7 @@ LEVER = {"kavak": "Kavak"}
 # Found through the links on each company's careers page (16/12/2026). SmartRecruiters: jobs in Brazil
 # only, and the detail (with the description) only for jobs with a title in the field, to make few calls.
 SMARTRECRUITERS = {"Experian": "Serasa Experian"}
-WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
+WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte", "joom": "Joom"}
 # Companies that sell scraping, proxies or web search (not Brazilian): ZenRows (Greenhouse), Apify, Exa and
 # Firecrawl (Ashby), Zyte (Workable). Checked on 21/12/2026, all with open jobs and none in Brazil; they are
 # here to flag when they open a remote job that accepts the country. Anti-bot companies (21/12/2026): Fingerprint
@@ -92,6 +92,14 @@ def _short(location: str) -> str:
     """Location for display: the first place and how many more there are."""
     first, *rest = location.split("; ")
     return f"{first} (+{len(rest)} more)" if len(rest) > 2 else location
+
+
+def without_repeats(jobs: list[dict], others: list[dict]) -> list[dict]:
+    """Jobs of an aggregator that are not already in the other sources, by company and title."""
+    def key(j: dict) -> tuple[str, str]:
+        return tuple(re.sub(r"\W", "", j[k].lower()) for k in ("company", "title"))
+    known = {key(j) for j in others}
+    return [j for j in jobs if key(j) not in known]
 
 
 def _get(url: str):
@@ -252,10 +260,12 @@ def main(db: str, profile_path: str, output: str) -> dict:
     git_jobs, git_status = github()
     hn_jobs, hn_status = hacker_news()
     wwr_jobs, wwr_status = we_work_remotely()
+    jg_jobs, jg_status = jobgether()
     oxy_jobs, oxy_status = oxylabs()
     gh_status.update(oxy_status)
+    collected = gh_jobs + other_jobs + oxy_jobs + git_jobs + hn_jobs + wwr_jobs
     jobs = []
-    for j in gh_jobs + other_jobs + oxy_jobs + git_jobs + hn_jobs + wwr_jobs:
+    for j in collected + without_repeats(jg_jobs, collected):
         common = [s for s in in_common(profile["skills"], j["text"].lower()) if s not in ignored]
         jobs.append({**{k: j[k] for k in ("source", "company", "title", "url", "date")}, "location": _short(j["location"]),
                      "in_field": bool(FIELD.search(j["title"])), "in_common": common,
@@ -266,7 +276,8 @@ def main(db: str, profile_path: str, output: str) -> dict:
                      "score": round(sum(weight(s) for s in common), 1)})
     jobs.sort(key=lambda r: -r["score"])
     data = {"searched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "status": {"greenhouse": gh_status, "github": git_status, "hackernews": hn_status, "weworkremotely": wwr_status}, "github_window_days": WINDOW_DAYS, "jobs": jobs}
+            "status": {"greenhouse": gh_status, "github": git_status, "hackernews": hn_status, "weworkremotely": wwr_status, "jobgether": jg_status},
+            "github_window_days": WINDOW_DAYS, "jobs": jobs}
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return {**data["status"], "jobs": len(jobs), "in_field": sum(r["in_field"] for r in jobs),
