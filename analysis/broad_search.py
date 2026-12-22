@@ -1,9 +1,10 @@
-"""Jobs from Brazilian companies, from companies that sell scraping, and from job repositories on GitHub. No cost.
+"""Jobs from Brazilian companies, from companies in the scraping field, and from open job boards. No cost.
 
 Usage: python -m analysis.broad_search data/jobs.duckdb profile/profile.json data/analysis/broad_search.json
 
 Greenhouse: public job board API, boards-api.greenhouse.io/v1/boards/{company}/jobs.
 GitHub: open issues of the job repositories (one issue = one job), through the GitHub API.
+Hacker News and We Work Remotely: see open_boards.py.
 Gupy is left out: its terms of use (version of 01/07/2026) forbid "agregar, copiar ou
 duplicar partes do Gupy Recrutamento e Seleção, incluindo oportunidades de trabalho expiradas"
 (aggregating, copying or duplicating parts of the service, including expired job openings).
@@ -27,6 +28,7 @@ import duckdb
 
 from .focused_search import in_common
 from .match import load_aliases, spelling
+from .open_boards import hacker_news, reach, we_work_remotely
 
 UA = {"User-Agent": "pipeline-vagas/0.1 (personal project)", "Accept": "application/json"}
 
@@ -37,9 +39,11 @@ GREENHOUSE = {
     "ebanx": "EBANX", "vtex": "VTEX", "jusbrasil": "Jusbrasil", "wildlifestudios": "Wildlife Studios",
     "blip": "Blip", "rdstation": "RD Station", "mobiauto": "Mobiauto",
     "zenrows": "ZenRows", "fingerprint": "Fingerprint",
+    "tavily": "Tavily", "yipitdata": "YipitData", "similarweb": "Similarweb", "zoominfo": "ZoomInfo",
 }
 # Brazilian or Latin American companies that use other ATSs (checked by the job locations on 16/12/2026).
-ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl", "HUMAN": "HUMAN Security"}
+ASHBY = {"nubank": "Nubank", "belvo": "Belvo", "apify": "Apify", "exa": "Exa", "firecrawl": "Firecrawl", "HUMAN": "HUMAN Security",
+         "perplexity": "Perplexity", "seon": "SEON"}
 LEVER = {"kavak": "Kavak"}
 # Found through the links on each company's careers page (16/12/2026). SmartRecruiters: jobs in Brazil
 # only, and the detail (with the description) only for jobs with a title in the field, to make few calls.
@@ -49,6 +53,8 @@ WORKABLE = {"bigdatacorp": "BigDataCorp", "zyte": "Zyte"}
 # Firecrawl (Ashby), Zyte (Workable). Checked on 21/12/2026, all with open jobs and none in Brazil; they are
 # here to flag when they open a remote job that accepts the country. Anti-bot companies (21/12/2026): Fingerprint
 # (Greenhouse; its job texts say it hires remotely "from almost any country") and HUMAN Security (Ashby).
+# Companies with data collection teams (22/12/2026): Tavily, YipitData, Similarweb and ZoomInfo (Greenhouse),
+# Perplexity and SEON (Ashby). All with jobs in the field and none open to Brazil on that day.
 # Left out: Neoway uses Gupy (its terms forbid aggregating); Semantix uses InHire, which has no documented
 # public API. Escavador, Digesto, Idwall, Infosimples, Webmotors, Turivius, Datarisk, Unico and
 # ClearSale: the HTML of their careers pages did not show the platform (or blocked access).
@@ -59,6 +65,8 @@ WINDOW_DAYS = 120
 FIELD = re.compile(r"dados|data\b|python|back.?end|engenheir|engineer|develop|desenvolv|scrap|crawl|automa|software|etl|"
                    r"reverse engineer|anti.?bot|bot detection|"
                    r"analytics|plataforma|platform|devops|sre|cloud|integra", re.I)
+
+ASKS_SCRAPING = re.compile(r"web.?scrap|\bscraping\b|\bscrapers?\b|\bcrawl(ing|ers?)\b|\bscrapy\b", re.I)
 
 
 def _get(url: str):
@@ -215,18 +223,24 @@ def main(db: str, profile_path: str, output: str) -> dict:
     other_jobs, other_status = other_ats()
     gh_status.update(other_status)
     git_jobs, git_status = github()
+    hn_jobs, hn_status = hacker_news()
+    wwr_jobs, wwr_status = we_work_remotely()
     jobs = []
-    for j in gh_jobs + other_jobs + git_jobs:
+    for j in gh_jobs + other_jobs + git_jobs + hn_jobs + wwr_jobs:
         common = [s for s in in_common(profile["skills"], j["text"].lower()) if s not in ignored]
         jobs.append({**{k: j[k] for k in ("source", "company", "title", "location", "url", "date")},
                      "in_field": bool(FIELD.search(j["title"])), "in_common": common,
+                     "asks_scraping": bool(ASKS_SCRAPING.search(j["title"] + " " + j["text"])),
+                     # company boards and GitHub name cities, so only an explicit "Brazil" or "worldwide" is kept
+                     "reach": j.get("reach") or (r if (r := reach(j["location"])) in ("brazil", "worldwide") else "not_stated"),
                      "score": round(sum(weight(s) for s in common), 1)})
     jobs.sort(key=lambda r: -r["score"])
     data = {"searched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "status": {"greenhouse": gh_status, "github": git_status}, "github_window_days": WINDOW_DAYS, "jobs": jobs}
+            "status": {"greenhouse": gh_status, "github": git_status, "hackernews": hn_status, "weworkremotely": wwr_status}, "github_window_days": WINDOW_DAYS, "jobs": jobs}
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    return {"greenhouse": gh_status, "github": git_status, "jobs": len(jobs), "in_field": sum(r["in_field"] for r in jobs)}
+    return {**data["status"], "jobs": len(jobs), "in_field": sum(r["in_field"] for r in jobs),
+            "ask_scraping": sum(r["asks_scraping"] for r in jobs)}
 
 
 if __name__ == "__main__":
