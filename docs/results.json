@@ -1,0 +1,1110 @@
+{
+ "totals": {
+  "postings": 11874,
+  "jobs": 9722,
+  "companies": 1751,
+  "jobs_in_two_sources": 332,
+  "collected_on": "2026-12-16",
+  "extracted": 9716,
+  "not_extracted": 6,
+  "job_skill_pairs": 94544,
+  "largest_company_share": 0.28420078173215385,
+  "board_companies": 17
+ },
+ "few_companies_below": 17.51,
+ "example": {
+  "name": "Gmail",
+  "category": "tool",
+  "jobs": 1450,
+  "companies": 10,
+  "job_rank": 2,
+  "company_rank": 509,
+  "jobs_of_one_company": 1440
+ },
+ "by_jobs": [
+  {
+   "name": "English",
+   "category": "spoken_language",
+   "jobs": 2511,
+   "companies": 398,
+   "job_rank": 1,
+   "company_rank": 1
+  },
+  {
+   "name": "Gmail",
+   "category": "tool",
+   "jobs": 1450,
+   "companies": 10,
+   "job_rank": 2,
+   "company_rank": 509
+  },
+  {
+   "name": "Google Forms",
+   "category": "tool",
+   "jobs": 1379,
+   "companies": 2,
+   "job_rank": 3,
+   "company_rank": 2886
+  },
+  {
+   "name": "Python",
+   "category": "programming_language",
+   "jobs": 1030,
+   "companies": 241,
+   "job_rank": 4,
+   "company_rank": 3
+  },
+  {
+   "name": "Google Workspace",
+   "category": "platform",
+   "jobs": 794,
+   "companies": 56,
+   "job_rank": 5,
+   "company_rank": 45
+  },
+  {
+   "name": "AI",
+   "category": "tool",
+   "jobs": 689,
+   "companies": 193,
+   "job_rank": 6,
+   "company_rank": 7
+  },
+  {
+   "name": "Google Spreadsheets",
+   "category": "tool",
+   "jobs": 679,
+   "companies": 1,
+   "job_rank": 7,
+   "company_rank": 5536
+  },
+  {
+   "name": "vehicle mechanics",
+   "category": "other",
+   "jobs": 634,
+   "companies": 1,
+   "job_rank": 8,
+   "company_rank": 5536
+  },
+  {
+   "name": "Google Meet",
+   "category": "tool",
+   "jobs": 624,
+   "companies": 4,
+   "job_rank": 9,
+   "company_rank": 1464
+  },
+  {
+   "name": "local language",
+   "category": "spoken_language",
+   "jobs": 605,
+   "companies": 8,
+   "job_rank": 10,
+   "company_rank": 685
+  }
+ ],
+ "by_companies": [
+  {
+   "name": "English",
+   "category": "spoken_language",
+   "jobs": 2511,
+   "companies": 398,
+   "job_rank": 1,
+   "company_rank": 1
+  },
+  {
+   "name": "Excel",
+   "category": "tool",
+   "jobs": 494,
+   "companies": 287,
+   "job_rank": 12,
+   "company_rank": 2
+  },
+  {
+   "name": "Python",
+   "category": "programming_language",
+   "jobs": 1030,
+   "companies": 241,
+   "job_rank": 4,
+   "company_rank": 3
+  },
+  {
+   "name": "CRM",
+   "category": "tool",
+   "jobs": 295,
+   "companies": 213,
+   "job_rank": 25,
+   "company_rank": 4
+  },
+  {
+   "name": "Microsoft Office",
+   "category": "tool",
+   "jobs": 323,
+   "companies": 202,
+   "job_rank": 20,
+   "company_rank": 5
+  },
+  {
+   "name": "SQL",
+   "category": "database",
+   "jobs": 455,
+   "companies": 201,
+   "job_rank": 13,
+   "company_rank": 6
+  },
+  {
+   "name": "AI",
+   "category": "tool",
+   "jobs": 689,
+   "companies": 193,
+   "job_rank": 6,
+   "company_rank": 7
+  },
+  {
+   "name": "AWS",
+   "category": "platform",
+   "jobs": 343,
+   "companies": 192,
+   "job_rank": 18,
+   "company_rank": 8
+  },
+  {
+   "name": "Salesforce",
+   "category": "platform",
+   "jobs": 273,
+   "companies": 169,
+   "job_rank": 29,
+   "company_rank": 9
+  },
+  {
+   "name": "Azure",
+   "category": "platform",
+   "jobs": 256,
+   "companies": 144,
+   "job_rank": 33,
+   "company_rank": 10
+  }
+ ],
+ "by_category": {
+  "programming_language": [
+   {
+    "name": "Python",
+    "category": "programming_language",
+    "jobs": 1030,
+    "companies": 241,
+    "job_rank": 4,
+    "company_rank": 3
+   },
+   {
+    "name": "JavaScript",
+    "category": "programming_language",
+    "jobs": 392,
+    "companies": 116,
+    "job_rank": 16,
+    "company_rank": 13
+   },
+   {
+    "name": "TypeScript",
+    "category": "programming_language",
+    "jobs": 348,
+    "companies": 115,
+    "job_rank": 17,
+    "company_rank": 14
+   },
+   {
+    "name": "Java",
+    "category": "programming_language",
+    "jobs": 301,
+    "companies": 79,
+    "job_rank": 22,
+    "company_rank": 28
+   },
+   {
+    "name": "Go",
+    "category": "programming_language",
+    "jobs": 235,
+    "companies": 65,
+    "job_rank": 37,
+    "company_rank": 36
+   },
+   {
+    "name": "C#",
+    "category": "programming_language",
+    "jobs": 83,
+    "companies": 45,
+    "job_rank": 94,
+    "company_rank": 56
+   },
+   {
+    "name": "HTML",
+    "category": "programming_language",
+    "jobs": 64,
+    "companies": 43,
+    "job_rank": 135,
+    "company_rank": 61
+   },
+   {
+    "name": "CSS",
+    "category": "programming_language",
+    "jobs": 68,
+    "companies": 42,
+    "job_rank": 122,
+    "company_rank": 68
+   },
+   {
+    "name": "PowerShell",
+    "category": "programming_language",
+    "jobs": 45,
+    "companies": 37,
+    "job_rank": 210,
+    "company_rank": 77
+   },
+   {
+    "name": "C++",
+    "category": "programming_language",
+    "jobs": 301,
+    "companies": 35,
+    "job_rank": 22,
+    "company_rank": 86
+   },
+   {
+    "name": "Bash",
+    "category": "programming_language",
+    "jobs": 55,
+    "companies": 33,
+    "job_rank": 162,
+    "company_rank": 95
+   },
+   {
+    "name": "R",
+    "category": "programming_language",
+    "jobs": 73,
+    "companies": 30,
+    "job_rank": 111,
+    "company_rank": 108
+   },
+   {
+    "name": "Rust",
+    "category": "programming_language",
+    "jobs": 129,
+    "companies": 24,
+    "job_rank": 67,
+    "company_rank": 148
+   },
+   {
+    "name": "PHP",
+    "category": "programming_language",
+    "jobs": 25,
+    "companies": 22,
+    "job_rank": 421,
+    "company_rank": 169
+   },
+   {
+    "name": "C",
+    "category": "programming_language",
+    "jobs": 68,
+    "companies": 21,
+    "job_rank": 122,
+    "company_rank": 184
+   }
+  ],
+  "database": [
+   {
+    "name": "SQL",
+    "category": "database",
+    "jobs": 455,
+    "companies": 201,
+    "job_rank": 13,
+    "company_rank": 6
+   },
+   {
+    "name": "PostgreSQL",
+    "category": "database",
+    "jobs": 180,
+    "companies": 74,
+    "job_rank": 48,
+    "company_rank": 31
+   },
+   {
+    "name": "Snowflake",
+    "category": "database",
+    "jobs": 68,
+    "companies": 43,
+    "job_rank": 122,
+    "company_rank": 61
+   },
+   {
+    "name": "MySQL",
+    "category": "database",
+    "jobs": 64,
+    "companies": 43,
+    "job_rank": 135,
+    "company_rank": 61
+   },
+   {
+    "name": "Oracle",
+    "category": "database",
+    "jobs": 46,
+    "companies": 38,
+    "job_rank": 203,
+    "company_rank": 72
+   },
+   {
+    "name": "databases",
+    "category": "database",
+    "jobs": 49,
+    "companies": 29,
+    "job_rank": 187,
+    "company_rank": 114
+   },
+   {
+    "name": "MongoDB",
+    "category": "database",
+    "jobs": 31,
+    "companies": 29,
+    "job_rank": 313,
+    "company_rank": 114
+   },
+   {
+    "name": "BigQuery",
+    "category": "database",
+    "jobs": 45,
+    "companies": 28,
+    "job_rank": 210,
+    "company_rank": 123
+   },
+   {
+    "name": "Redis",
+    "category": "database",
+    "jobs": 37,
+    "companies": 28,
+    "job_rank": 257,
+    "company_rank": 123
+   },
+   {
+    "name": "relational databases",
+    "category": "database",
+    "jobs": 28,
+    "companies": 23,
+    "job_rank": 347,
+    "company_rank": 157
+   },
+   {
+    "name": "vector databases",
+    "category": "database",
+    "jobs": 25,
+    "companies": 20,
+    "job_rank": 421,
+    "company_rank": 197
+   },
+   {
+    "name": "SQL Server",
+    "category": "database",
+    "jobs": 24,
+    "companies": 18,
+    "job_rank": 443,
+    "company_rank": 226
+   },
+   {
+    "name": "NoSQL",
+    "category": "database",
+    "jobs": 24,
+    "companies": 16,
+    "job_rank": 443,
+    "company_rank": 264
+   },
+   {
+    "name": "Elasticsearch",
+    "category": "database",
+    "jobs": 49,
+    "companies": 13,
+    "job_rank": 187,
+    "company_rank": 343
+   },
+   {
+    "name": "DynamoDB",
+    "category": "database",
+    "jobs": 17,
+    "companies": 12,
+    "job_rank": 655,
+    "company_rank": 390
+   }
+  ],
+  "platform": [
+   {
+    "name": "AWS",
+    "category": "platform",
+    "jobs": 343,
+    "companies": 192,
+    "job_rank": 18,
+    "company_rank": 8
+   },
+   {
+    "name": "Salesforce",
+    "category": "platform",
+    "jobs": 273,
+    "companies": 169,
+    "job_rank": 29,
+    "company_rank": 9
+   },
+   {
+    "name": "Azure",
+    "category": "platform",
+    "jobs": 256,
+    "companies": 144,
+    "job_rank": 33,
+    "company_rank": 10
+   },
+   {
+    "name": "GCP",
+    "category": "platform",
+    "jobs": 196,
+    "companies": 118,
+    "job_rank": 43,
+    "company_rank": 12
+   },
+   {
+    "name": "Kubernetes",
+    "category": "platform",
+    "jobs": 282,
+    "companies": 106,
+    "job_rank": 28,
+    "company_rank": 17
+   },
+   {
+    "name": "Linux",
+    "category": "platform",
+    "jobs": 191,
+    "companies": 70,
+    "job_rank": 44,
+    "company_rank": 32
+   },
+   {
+    "name": "HubSpot",
+    "category": "platform",
+    "jobs": 83,
+    "companies": 70,
+    "job_rank": 94,
+    "company_rank": 32
+   },
+   {
+    "name": "Google Workspace",
+    "category": "platform",
+    "jobs": 794,
+    "companies": 56,
+    "job_rank": 5,
+    "company_rank": 45
+   },
+   {
+    "name": "GitHub",
+    "category": "platform",
+    "jobs": 134,
+    "companies": 51,
+    "job_rank": 64,
+    "company_rank": 47
+   },
+   {
+    "name": "LinkedIn",
+    "category": "platform",
+    "jobs": 56,
+    "companies": 44,
+    "job_rank": 158,
+    "company_rank": 57
+   },
+   {
+    "name": "Microsoft 365",
+    "category": "platform",
+    "jobs": 46,
+    "companies": 39,
+    "job_rank": 203,
+    "company_rank": 70
+   },
+   {
+    "name": "Windows",
+    "category": "platform",
+    "jobs": 55,
+    "companies": 38,
+    "job_rank": 162,
+    "company_rank": 72
+   },
+   {
+    "name": "SharePoint",
+    "category": "platform",
+    "jobs": 39,
+    "companies": 38,
+    "job_rank": 239,
+    "company_rank": 72
+   },
+   {
+    "name": "Azure DevOps",
+    "category": "platform",
+    "jobs": 42,
+    "companies": 37,
+    "job_rank": 218,
+    "company_rank": 77
+   },
+   {
+    "name": "Databricks",
+    "category": "platform",
+    "jobs": 72,
+    "companies": 34,
+    "job_rank": 114,
+    "company_rank": 91
+   }
+  ],
+  "framework": [
+   {
+    "name": "React",
+    "category": "framework",
+    "jobs": 260,
+    "companies": 106,
+    "job_rank": 31,
+    "company_rank": 17
+   },
+   {
+    "name": "Node.js",
+    "category": "framework",
+    "jobs": 86,
+    "companies": 53,
+    "job_rank": 91,
+    "company_rank": 46
+   },
+   {
+    "name": "PyTorch",
+    "category": "framework",
+    "jobs": 71,
+    "companies": 32,
+    "job_rank": 116,
+    "company_rank": 99
+   },
+   {
+    "name": "Angular",
+    "category": "framework",
+    "jobs": 42,
+    "companies": 32,
+    "job_rank": 218,
+    "company_rank": 99
+   },
+   {
+    "name": "Next.js",
+    "category": "framework",
+    "jobs": 51,
+    "companies": 30,
+    "job_rank": 176,
+    "company_rank": 108
+   },
+   {
+    "name": "NET",
+    "category": "framework",
+    "jobs": 40,
+    "companies": 29,
+    "job_rank": 233,
+    "company_rank": 114
+   },
+   {
+    "name": "TensorFlow",
+    "category": "framework",
+    "jobs": 40,
+    "companies": 25,
+    "job_rank": 233,
+    "company_rank": 141
+   },
+   {
+    "name": "Spark",
+    "category": "framework",
+    "jobs": 88,
+    "companies": 23,
+    "job_rank": 90,
+    "company_rank": 157
+   },
+   {
+    "name": "LangChain",
+    "category": "framework",
+    "jobs": 28,
+    "companies": 22,
+    "job_rank": 347,
+    "company_rank": 169
+   },
+   {
+    "name": "Pandas",
+    "category": "framework",
+    "jobs": 29,
+    "companies": 21,
+    "job_rank": 330,
+    "company_rank": 184
+   },
+   {
+    "name": "Vue.js",
+    "category": "framework",
+    "jobs": 35,
+    "companies": 19,
+    "job_rank": 279,
+    "company_rank": 213
+   },
+   {
+    "name": "FastAPI",
+    "category": "framework",
+    "jobs": 23,
+    "companies": 19,
+    "job_rank": 468,
+    "company_rank": 213
+   },
+   {
+    "name": "scikit-learn",
+    "category": "framework",
+    "jobs": 18,
+    "companies": 17,
+    "job_rank": 615,
+    "company_rank": 245
+   },
+   {
+    "name": "Spring Boot",
+    "category": "framework",
+    "jobs": 19,
+    "companies": 16,
+    "job_rank": 576,
+    "company_rank": 264
+   },
+   {
+    "name": "NumPy",
+    "category": "framework",
+    "jobs": 17,
+    "companies": 13,
+    "job_rank": 655,
+    "company_rank": 343
+   }
+  ],
+  "tool": [
+   {
+    "name": "Excel",
+    "category": "tool",
+    "jobs": 494,
+    "companies": 287,
+    "job_rank": 12,
+    "company_rank": 2
+   },
+   {
+    "name": "CRM",
+    "category": "tool",
+    "jobs": 295,
+    "companies": 213,
+    "job_rank": 25,
+    "company_rank": 4
+   },
+   {
+    "name": "Microsoft Office",
+    "category": "tool",
+    "jobs": 323,
+    "companies": 202,
+    "job_rank": 20,
+    "company_rank": 5
+   },
+   {
+    "name": "AI",
+    "category": "tool",
+    "jobs": 689,
+    "companies": 193,
+    "job_rank": 6,
+    "company_rank": 7
+   },
+   {
+    "name": "Word",
+    "category": "tool",
+    "jobs": 141,
+    "companies": 108,
+    "job_rank": 61,
+    "company_rank": 15
+   },
+   {
+    "name": "Git",
+    "category": "tool",
+    "jobs": 169,
+    "companies": 107,
+    "job_rank": 52,
+    "company_rank": 16
+   },
+   {
+    "name": "PowerPoint",
+    "category": "tool",
+    "jobs": 132,
+    "companies": 100,
+    "job_rank": 65,
+    "company_rank": 21
+   },
+   {
+    "name": "Jira",
+    "category": "tool",
+    "jobs": 152,
+    "companies": 90,
+    "job_rank": 57,
+    "company_rank": 23
+   },
+   {
+    "name": "Docker",
+    "category": "tool",
+    "jobs": 138,
+    "companies": 90,
+    "job_rank": 63,
+    "company_rank": 23
+   },
+   {
+    "name": "Terraform",
+    "category": "tool",
+    "jobs": 155,
+    "companies": 82,
+    "job_rank": 55,
+    "company_rank": 27
+   },
+   {
+    "name": "Power BI",
+    "category": "tool",
+    "jobs": 89,
+    "companies": 79,
+    "job_rank": 88,
+    "company_rank": 28
+   },
+   {
+    "name": "Outlook",
+    "category": "tool",
+    "jobs": 77,
+    "companies": 67,
+    "job_rank": 108,
+    "company_rank": 35
+   },
+   {
+    "name": "dashboards",
+    "category": "tool",
+    "jobs": 153,
+    "companies": 64,
+    "job_rank": 56,
+    "company_rank": 37
+   },
+   {
+    "name": "Claude",
+    "category": "tool",
+    "jobs": 85,
+    "companies": 59,
+    "job_rank": 92,
+    "company_rank": 43
+   },
+   {
+    "name": "Microsoft Teams",
+    "category": "tool",
+    "jobs": 61,
+    "companies": 58,
+    "job_rank": 141,
+    "company_rank": 44
+   }
+  ],
+  "methodology": [
+   {
+    "name": "CI/CD",
+    "category": "methodology",
+    "jobs": 284,
+    "companies": 139,
+    "job_rank": 27,
+    "company_rank": 11
+   },
+   {
+    "name": "project management",
+    "category": "methodology",
+    "jobs": 177,
+    "companies": 106,
+    "job_rank": 50,
+    "company_rank": 17
+   },
+   {
+    "name": "Agile",
+    "category": "methodology",
+    "jobs": 144,
+    "companies": 101,
+    "job_rank": 60,
+    "company_rank": 20
+   },
+   {
+    "name": "forecasting",
+    "category": "methodology",
+    "jobs": 160,
+    "companies": 70,
+    "job_rank": 54,
+    "company_rank": 32
+   },
+   {
+    "name": "automation",
+    "category": "methodology",
+    "jobs": 179,
+    "companies": 63,
+    "job_rank": 49,
+    "company_rank": 39
+   },
+   {
+    "name": "change management",
+    "category": "methodology",
+    "jobs": 107,
+    "companies": 63,
+    "job_rank": 77,
+    "company_rank": 39
+   },
+   {
+    "name": "Machine Learning",
+    "category": "methodology",
+    "jobs": 200,
+    "companies": 60,
+    "job_rank": 41,
+    "company_rank": 41
+   },
+   {
+    "name": "Infrastructure as Code",
+    "category": "methodology",
+    "jobs": 99,
+    "companies": 60,
+    "job_rank": 83,
+    "company_rank": 41
+   },
+   {
+    "name": "SEO",
+    "category": "methodology",
+    "jobs": 59,
+    "companies": 49,
+    "job_rank": 147,
+    "company_rank": 50
+   },
+   {
+    "name": "Scrum",
+    "category": "methodology",
+    "jobs": 58,
+    "companies": 47,
+    "job_rank": 151,
+    "company_rank": 52
+   },
+   {
+    "name": "data analysis",
+    "category": "methodology",
+    "jobs": 69,
+    "companies": 44,
+    "job_rank": 119,
+    "company_rank": 57
+   },
+   {
+    "name": "reporting",
+    "category": "methodology",
+    "jobs": 67,
+    "companies": 44,
+    "job_rank": 129,
+    "company_rank": 57
+   },
+   {
+    "name": "pricing",
+    "category": "methodology",
+    "jobs": 69,
+    "companies": 43,
+    "job_rank": 119,
+    "company_rank": 61
+   },
+   {
+    "name": "DevOps",
+    "category": "methodology",
+    "jobs": 71,
+    "companies": 42,
+    "job_rank": 116,
+    "company_rank": 68
+   },
+   {
+    "name": "observability",
+    "category": "methodology",
+    "jobs": 141,
+    "companies": 39,
+    "job_rank": 61,
+    "company_rank": 70
+   }
+  ],
+  "spoken_language": [
+   {
+    "name": "English",
+    "category": "spoken_language",
+    "jobs": 2511,
+    "companies": 398,
+    "job_rank": 1,
+    "company_rank": 1
+   },
+   {
+    "name": "Spanish",
+    "category": "spoken_language",
+    "jobs": 200,
+    "companies": 83,
+    "job_rank": 41,
+    "company_rank": 26
+   },
+   {
+    "name": "German",
+    "category": "spoken_language",
+    "jobs": 259,
+    "companies": 77,
+    "job_rank": 32,
+    "company_rank": 30
+   },
+   {
+    "name": "French",
+    "category": "spoken_language",
+    "jobs": 148,
+    "companies": 47,
+    "job_rank": 59,
+    "company_rank": 52
+   },
+   {
+    "name": "Portuguese",
+    "category": "spoken_language",
+    "jobs": 51,
+    "companies": 27,
+    "job_rank": 176,
+    "company_rank": 129
+   },
+   {
+    "name": "Japanese",
+    "category": "spoken_language",
+    "jobs": 80,
+    "companies": 22,
+    "job_rank": 101,
+    "company_rank": 169
+   },
+   {
+    "name": "Korean",
+    "category": "spoken_language",
+    "jobs": 73,
+    "companies": 13,
+    "job_rank": 111,
+    "company_rank": 343
+   },
+   {
+    "name": "Arabic",
+    "category": "spoken_language",
+    "jobs": 54,
+    "companies": 13,
+    "job_rank": 166,
+    "company_rank": 343
+   },
+   {
+    "name": "Swedish",
+    "category": "spoken_language",
+    "jobs": 20,
+    "companies": 12,
+    "job_rank": 535,
+    "company_rank": 390
+   },
+   {
+    "name": "Mandarin",
+    "category": "spoken_language",
+    "jobs": 16,
+    "companies": 11,
+    "job_rank": 694,
+    "company_rank": 443
+   },
+   {
+    "name": "local language",
+    "category": "spoken_language",
+    "jobs": 605,
+    "companies": 8,
+    "job_rank": 10,
+    "company_rank": 685
+   },
+   {
+    "name": "Dutch",
+    "category": "spoken_language",
+    "jobs": 54,
+    "companies": 8,
+    "job_rank": 166,
+    "company_rank": 685
+   },
+   {
+    "name": "Polish",
+    "category": "spoken_language",
+    "jobs": 11,
+    "companies": 8,
+    "job_rank": 1053,
+    "company_rank": 685
+   },
+   {
+    "name": "Russian",
+    "category": "spoken_language",
+    "jobs": 9,
+    "companies": 8,
+    "job_rank": 1321,
+    "company_rank": 685
+   },
+   {
+    "name": "Italian",
+    "category": "spoken_language",
+    "jobs": 19,
+    "companies": 7,
+    "job_rank": 576,
+    "company_rank": 809
+   }
+  ]
+ },
+ "data_engineer": {
+  "jobs": 38,
+  "companies": 28,
+  "skills": [
+   {
+    "name": "Python",
+    "companies": 22,
+    "jobs": 28
+   },
+   {
+    "name": "SQL",
+    "companies": 22,
+    "jobs": 25
+   },
+   {
+    "name": "ETL",
+    "companies": 13,
+    "jobs": 16
+   },
+   {
+    "name": "GCP",
+    "companies": 12,
+    "jobs": 13
+   },
+   {
+    "name": "Databricks",
+    "companies": 11,
+    "jobs": 15
+   },
+   {
+    "name": "BigQuery",
+    "companies": 11,
+    "jobs": 13
+   },
+   {
+    "name": "Azure",
+    "companies": 11,
+    "jobs": 12
+   },
+   {
+    "name": "data modeling",
+    "companies": 11,
+    "jobs": 12
+   },
+   {
+    "name": "dbt",
+    "companies": 11,
+    "jobs": 12
+   },
+   {
+    "name": "AWS",
+    "companies": 10,
+    "jobs": 12
+   },
+   {
+    "name": "Snowflake",
+    "companies": 10,
+    "jobs": 12
+   },
+   {
+    "name": "Airflow",
+    "companies": 8,
+    "jobs": 12
+   }
+  ]
+ }
+}

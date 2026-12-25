@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 450" width="900" height="450" role="img" aria-label="The ten most requested skills, counted by jobs and by companies" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="900" height="450" rx="8" fill="#191919"/>
+<text x="28" y="44" font-size="20" font-weight="600" fill="#efefef">Counting jobs</text>
+<text x="28" y="68" font-size="13" fill="#9c9c9c">Number of jobs that ask for the skill</text>
+<line x1="184" x2="184" y1="90" y2="396" stroke="#383838"/>
+<text x="174" y="109" text-anchor="end" font-size="14" fill="#efefef">English</text>
+<path d="M184 96h186.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-186.0z" fill="#338ced"/>
+<text x="382.0" y="109" font-size="13" fill="#9c9c9c">2,511</text>
+<text x="174" y="139" text-anchor="end" font-size="14" fill="#efefef">Gmail</text>
+<path d="M184 126h105.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-105.7z" fill="#e76624"/>
+<text x="301.7" y="139" font-size="13" fill="#9c9c9c">1,450</text>
+<text x="174" y="169" text-anchor="end" font-size="14" fill="#efefef">Google Forms</text>
+<path d="M184 156h100.3a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-100.3z" fill="#e76624"/>
+<text x="296.3" y="169" font-size="13" fill="#9c9c9c">1,379</text>
+<text x="174" y="199" text-anchor="end" font-size="14" fill="#efefef">Python</text>
+<path d="M184 186h73.9a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-73.9z" fill="#338ced"/>
+<text x="269.9" y="199" font-size="13" fill="#9c9c9c">1,030</text>
+<text x="174" y="229" text-anchor="end" font-size="14" fill="#efefef">Google Workspace</text>
+<path d="M184 216h56.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-56.1z" fill="#338ced"/>
+<text x="252.1" y="229" font-size="13" fill="#9c9c9c">794</text>
+<text x="174" y="259" text-anchor="end" font-size="14" fill="#efefef">AI</text>
+<path d="M184 246h48.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-48.1z" fill="#338ced"/>
+<text x="244.1" y="259" font-size="13" fill="#9c9c9c">689</text>
+<text x="174" y="289" text-anchor="end" font-size="14" fill="#efefef">Google Spreadsheets</text>
+<path d="M184 276h47.4a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-47.4z" fill="#e76624"/>
+<text x="243.4" y="289" font-size="13" fill="#9c9c9c">679</text>
+<text x="174" y="319" text-anchor="end" font-size="14" fill="#efefef">vehicle mechanics</text>
+<path d="M184 306h44.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-44.0z" fill="#e76624"/>
+<text x="240.0" y="319" font-size="13" fill="#9c9c9c">634</text>
+<text x="174" y="349" text-anchor="end" font-size="14" fill="#efefef">Google Meet</text>
+<path d="M184 336h43.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-43.2z" fill="#e76624"/>
+<text x="239.2" y="349" font-size="13" fill="#9c9c9c">624</text>
+<text x="174" y="379" text-anchor="end" font-size="14" fill="#efefef">local language</text>
+<path d="M184 366h41.8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-41.8z" fill="#e76624"/>
+<text x="237.8" y="379" font-size="13" fill="#9c9c9c">605</text>
+<text x="478" y="44" font-size="20" font-weight="600" fill="#efefef">Counting companies</text>
+<text x="478" y="68" font-size="13" fill="#9c9c9c">Number of companies that ask for the skill</text>
+<line x1="634" x2="634" y1="90" y2="396" stroke="#383838"/>
+<text x="624" y="109" text-anchor="end" font-size="14" fill="#efefef">English</text>
+<path d="M634 96h186.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-186.0z" fill="#338ced"/>
+<text x="832.0" y="109" font-size="13" fill="#9c9c9c">398</text>
+<text x="624" y="139" text-anchor="end" font-size="14" fill="#efefef">Excel</text>
+<path d="M634 126h133.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-133.0z" fill="#338ced"/>
+<text x="779.0" y="139" font-size="13" fill="#9c9c9c">287</text>
+<text x="624" y="169" text-anchor="end" font-size="14" fill="#efefef">Python</text>
+<path d="M634 156h111.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-111.1z" fill="#338ced"/>
+<text x="757.1" y="169" font-size="13" fill="#9c9c9c">241</text>
+<text x="624" y="199" text-anchor="end" font-size="14" fill="#efefef">CRM</text>
+<path d="M634 186h97.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-97.7z" fill="#338ced"/>
+<text x="743.7" y="199" font-size="13" fill="#9c9c9c">213</text>
+<text x="624" y="229" text-anchor="end" font-size="14" fill="#efefef">Microsoft Office</text>
+<path d="M634 216h92.4a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-92.4z" fill="#338ced"/>
+<text x="738.4" y="229" font-size="13" fill="#9c9c9c">202</text>
+<text x="624" y="259" text-anchor="end" font-size="14" fill="#efefef">SQL</text>
+<path d="M634 246h92.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-92.0z" fill="#338ced"/>
+<text x="738.0" y="259" font-size="13" fill="#9c9c9c">201</text>
+<text x="624" y="289" text-anchor="end" font-size="14" fill="#efefef">AI</text>
+<path d="M634 276h88.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-88.1z" fill="#338ced"/>
+<text x="734.1" y="289" font-size="13" fill="#9c9c9c">193</text>
+<text x="624" y="319" text-anchor="end" font-size="14" fill="#efefef">AWS</text>
+<path d="M634 306h87.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-87.7z" fill="#338ced"/>
+<text x="733.7" y="319" font-size="13" fill="#9c9c9c">192</text>
+<text x="624" y="349" text-anchor="end" font-size="14" fill="#efefef">Salesforce</text>
+<path d="M634 336h76.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-76.7z" fill="#338ced"/>
+<text x="722.7" y="349" font-size="13" fill="#9c9c9c">169</text>
+<text x="624" y="379" text-anchor="end" font-size="14" fill="#efefef">Azure</text>
+<path d="M634 366h64.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-64.7z" fill="#338ced"/>
+<text x="710.7" y="379" font-size="13" fill="#9c9c9c">144</text>
+<rect x="28" y="418" width="12" height="12" rx="3" fill="#e76624"/>
+<text x="48" y="428" font-size="13" fill="#9c9c9c">Asked for by fewer than 1% of the companies</text>
+<rect x="338" y="418" width="12" height="12" rx="3" fill="#338ced"/>
+<text x="358" y="428" font-size="13" fill="#9c9c9c">1% or more</text>
+</svg>

@@ -119,7 +119,9 @@ def dedup(context: dg.AssetExecutionContext):
 
 
 @dbt_assets(manifest=dbt_project.manifest_path, project=dbt_project, dagster_dbt_translator=Translator(),
-            select="tag:dedup", name="dbt_dedup")
+            # without the exclude, dbt also picks the test that links the extraction to
+            # fct_job, and on a new database that table does not exist yet
+            select="tag:dedup", exclude="tag:extraction", name="dbt_dedup")
 def dbt_dedup(context: dg.AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()
 
