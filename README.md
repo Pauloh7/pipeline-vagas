@@ -31,7 +31,7 @@ jobs. The page has counts only, with no postings.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   A[Ashby, Lever, Himalayas] -->|Scrapy| B[Raw JSONL]
   B -->|dbt| C[Postings]
   C -->|Python| D[Jobs]

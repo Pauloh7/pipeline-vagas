@@ -31,7 +31,7 @@ vagas remotas. A página só tem contagens, sem anúncios.
 ## Como funciona
 
 ```mermaid
-flowchart LR
+flowchart TB
   A[Ashby, Lever, Himalayas] -->|Scrapy| B[JSONL bruto]
   B -->|dbt| C[Anúncios]
   C -->|Python| D[Vagas]
