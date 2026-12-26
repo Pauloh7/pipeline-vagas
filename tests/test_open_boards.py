@@ -1,8 +1,11 @@
 """Header lines and feed items taken from the real sources on 22/12/2026."""
+import json
+
 import pytest
 
-from analysis.broad_search import _join_locations, _short, is_scraping_role, without_repeats
-from analysis.open_boards import parse_hn_post, parse_jobgether_job, parse_oxylabs_page, parse_wwr_feed, reach
+from analysis.broad_search import _join_locations, _short, is_scraping_role, names_scraping, without_repeats
+from analysis import open_boards
+from analysis.open_boards import freehire, freehire_reach, parse_freehire_job, parse_hn_post, parse_jobgether_job, parse_oxylabs_page, parse_wwr_feed, reach
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -148,3 +151,59 @@ def test_jobgether_job_already_on_the_company_board_is_dropped():
     board = [{"company": "SearchApi", "title": "Reverse engineer"}]
     new = _jobgether("Brazil", title="Crawler Engineer")
     assert without_repeats([_jobgether("Brazil"), new], board) == [new]
+
+
+@pytest.mark.parametrize("countries, regions, expected", [
+    (["ar", "br", "pl"], ["eu", "latam"], "brazil"),  # Oxylabs
+    ([], ["latam"], "brazil"),
+    ([], ["global"], "check"),  # Hypersonix, limited to India on other boards
+    (["ar", "co", "es", "fr"], ["eu", "latam"], "check"),  # Scrapfly
+    (["mx"], ["latam"], "outside"),
+    (["us", "ca"], ["north_america"], "outside"),
+    ([], [], "outside"),
+    (None, None, "outside"),
+])
+def test_freehire_reach(countries, regions, expected):
+    assert freehire_reach({"countries": countries, "regions": regions}) == expected
+
+
+FREEHIRE_JOB = {"public_slug": "python-senior-engineer-scrapfly-x", "company": "Scrapfly", "title": "Python Senior Engineer", "location": None,
+                "countries": ["ar", "co"], "regions": ["latam"], "posted_at": "2025-11-14T00:00:00Z",
+                "description": "Our web scraping engine. Large-scale scraping in production."}
+
+
+def test_freehire_job_with_scraping_only_in_the_text():
+    j = parse_freehire_job(FREEHIRE_JOB)
+    assert (j["url"], j["date"]) == ("https://freehire.me/jobs/python-senior-engineer-scrapfly-x", "2025-11-14")
+    assert names_scraping(j) and not is_scraping_role(j["title"], j["text"])
+    assert not names_scraping({**j, "text": "One mention of scraping."})
+    assert names_scraping({**j, "source": "hackernews", "text": "One mention of web crawling."})
+    assert not names_scraping({**j, "source": "jobgether"})
+    assert not names_scraping({**j, "title": "Scraping Engineer"})  # already shown by the title
+    assert not names_scraping({**j, "title": "Product Manager"})
+    assert not names_scraping({**j, "title": "Data Sourcing & Partnerships Specialist"})
+
+
+def _answer(monkeypatch, meta):
+    monkeypatch.setattr(open_boards, "_read", lambda url: json.dumps({"data": [FREEHIRE_JOB], "meta": meta}).encode())
+    return freehire()
+
+
+def test_freehire_drops_a_job_too_old(monkeypatch):
+    monkeypatch.setitem(FREEHIRE_JOB, "posted_at", "2021-12-22T00:00:00Z")
+    assert _answer(monkeypatch, {"total": 1}) == ([], {"freehire": 0})
+
+
+def test_freehire_counts_a_job_once(monkeypatch):
+    jobs, status = _answer(monkeypatch, {"total": 1})
+    assert len(jobs) == 1 and status == {"freehire": 1}
+
+
+@pytest.mark.parametrize("meta", [
+    {"total": 1, "ignored_params": [{"param": "countries"}]},
+    {"total": 1, "ignored_values": {"regions": ["latam"]}},
+    {"total": 9999},
+    {},
+])
+def test_freehire_partial_or_unfiltered_answer_is_an_error(monkeypatch, meta):
+    assert _answer(monkeypatch, meta)[1]["freehire"].startswith("error")

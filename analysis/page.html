@@ -194,7 +194,7 @@ td a { color: var(--accent); }
   </section>
 
   <section aria-labelledby="h-broad" style="display:grid; gap:12px;" id="sec-broad">
-    <h2 id="h-broad">Jobs from company boards, Hacker News, We Work Remotely, Jobgether and GitHub</h2>
+    <h2 id="h-broad">Jobs from company boards, Hacker News, We Work Remotely, Jobgether, freehire and GitHub</h2>
     <p class="muted" id="sub-broad"></p>
     <div class="filters" role="search" style="position:static;">
       <div class="field"><label for="b-text">Search role, company or skill</label>
@@ -205,6 +205,7 @@ td a { color: var(--accent); }
           <option value="hackernews">Hacker News only (Who is hiring?)</option>
           <option value="weworkremotely">We Work Remotely only</option>
           <option value="jobgether">Jobgether only</option>
+          <option value="freehire">freehire only</option>
           <option value="greenhouse">Greenhouse only</option>
           <option value="ashby">Ashby only</option>
           <option value="oxylabs">Oxylabs only</option>
@@ -216,6 +217,7 @@ td a { color: var(--accent); }
       <div class="field"><label for="b-field">Roles</label>
         <select id="b-field">
           <option value="role">Scraping is the job (by the title)</option>
+          <option value="names">Scraping only in the text (the title does not say it)</option>
           <option value="field">In the field only (data, Python, backend, scraping...)</option>
           <option value="scraping">That mention scraping or crawling</option>
           <option value="all">All</option>
@@ -404,18 +406,18 @@ td a { color: var(--accent); }
     const nGh = sum(gh), nGit = sum(git), hn = B.status.hackernews || {}, wwr = B.status.weworkremotely || {};
     const failed = Object.values(B.status).flatMap((o) => Object.entries(o)).filter(([, x]) => typeof x !== "number").map(([k]) => k);
     const REACH = { brazil: "Brazil or Latin America", worldwide: "Worldwide", check: "Remote, check the country" };
-    $("sub-broad").textContent = `Collected on ${date(B.searched_at.slice(0, 10))}: ${fmt(nGh)} jobs from ${Object.keys(gh).length} companies (Greenhouse, Ashby, Lever, SmartRecruiters, Workable and the Oxylabs careers site) and ${fmt(nGit)} jobs opened in the last ${B.github_window_days} days in ${Object.keys(git).length} GitHub job repositories, plus ${fmt(sum(hn))} posts in ${Object.keys(hn).length} monthly Hacker News threads and ${fmt(sum(wwr))} jobs on We Work Remotely. Jobgether is searched by scraping terms only, for jobs that accept Brazil; it gives no description, so read the job at the company's site.${failed.length ? ` Not read this time: ${failed.join(", ")}.` : ""} Sorted by the weight of your skills that show up in the text, without model extraction. Gupy (where Neoway posts) is left out: its terms of use forbid aggregating or copying the jobs.`;
+    $("sub-broad").textContent = `Collected on ${date(B.searched_at.slice(0, 10))}: ${fmt(nGh)} jobs from ${Object.keys(gh).length} companies (Greenhouse, Ashby, Lever, SmartRecruiters, Workable and the Oxylabs careers site) and ${fmt(nGit)} jobs opened in the last ${B.github_window_days} days in ${Object.keys(git).length} GitHub job repositories, plus ${fmt(sum(hn))} posts in ${Object.keys(hn).length} monthly Hacker News threads and ${fmt(sum(wwr))} jobs on We Work Remotely. Jobgether is searched by scraping terms only, for jobs that accept Brazil; it gives no description, so read the job at the company's site. freehire is searched the same way, without the jobs it took from Gupy.${failed.length ? ` Not read this time: ${failed.join(", ")}.` : ""} Sorted by the weight of your skills that show up in the text, without model extraction. Gupy (where Neoway posts) is left out: its terms of use forbid aggregating or copying the jobs.`;
     const IDX = B.jobs.map((r) => [r, [r.title, r.company, r.location, ...r.in_common].join(" ").toLowerCase()]);
     const row = (r) => `<tr>
       <td class="data">${r.score.toFixed(0)}</td>
-      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", oxylabs: "Oxylabs careers site", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable", hackernews: "Hacker News", weworkremotely: "We Work Remotely", jobgether: "Jobgether"})[r.source] || r.source}</span></td>
+      <td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><span class="muted">${esc(r.company)} · ${({github: "GitHub", greenhouse: "Greenhouse", ashby: "Ashby", oxylabs: "Oxylabs careers site", lever: "Lever", smartrecruiters: "SmartRecruiters", workable: "Workable", hackernews: "Hacker News", weworkremotely: "We Work Remotely", jobgether: "Jobgether", freehire: "freehire"})[r.source] || r.source}</span></td>
       <td>${esc(r.location || "not stated")}${REACH[r.reach] ? `<br><span class="tag ${r.reach === "check" ? "" : "location-brazil"}">${REACH[r.reach]}</span>` : ""}</td>
       <td class="data">${date(r.date)}</td>
       <td><div class="chips">${chips(r.in_common.slice(0, 12), "has")}${r.in_common.length > 12 ? `<span class="chip preferred">+${r.in_common.length - 12}</span>` : ""}</div></td></tr>`;
     function renderBroad() {
       const t = $("b-text").value.trim().toLowerCase(), f = $("b-source").value, ar = $("b-field").value, re = $("b-reach").value;
       const open = (r) => r.reach === "brazil" || r.reach === "worldwide";
-      const v = IDX.filter(([r, b]) => (f === "all" || r.source === f) && (ar === "all" || ({ role: r.scraping_role, scraping: r.asks_scraping, field: r.in_field })[ar]) && (re === "all" || open(r) || (re === "possible" && r.reach === "check")) && (!t || b.includes(t))).map(([r]) => r);
+      const v = IDX.filter(([r, b]) => (f === "all" || r.source === f) && (ar === "all" || ({ role: r.scraping_role, names: r.names_scraping, scraping: r.asks_scraping, field: r.in_field })[ar]) && (re === "all" || open(r) || (re === "possible" && r.reach === "check")) && (!t || b.includes(t))).map(([r]) => r);
       $("b-count").textContent = `${fmt(v.length)} of ${fmt(B.jobs.length)} jobs${v.length > 300 ? "; showing the 300 with the highest weight" : ""}`;
       $("broad").innerHTML = v.length ? v.slice(0, 300).map(row).join("") : `<tr><td colspan="5" class="muted">No job matches these filters.</td></tr>`;
     }

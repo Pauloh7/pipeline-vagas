@@ -1,4 +1,4 @@
-"""International job boards read by broad_search: Hacker News, We Work Remotely, Jobgether and Oxylabs. No cost.
+"""International job boards read by broad_search: Hacker News, We Work Remotely, Jobgether, freehire and Oxylabs. No cost.
 
 Hacker News: the monthly "Ask HN: Who is hiring?" thread, through the public Algolia API
 (hn.algolia.com/api). One top-level comment = one company; the first line follows a loose
@@ -7,6 +7,8 @@ We Work Remotely: the public RSS feeds of the programming categories. On 22/12/2
 of use had no clause against automated reading, and the site offers the feeds.
 Jobgether: its public search API for job assistants (jobgether.com/astroapi/ai/jobs/docs), no key. It has no
 job description, and the job pages refuse scripts, so each result has to be read at the company's own site.
+freehire: its public API (freehire.me/docs/api.md), without a key for personal use, with the full description.
+Postings it took from Gupy are left out, for the same reason as in broad_search.
 Oxylabs: its own careers site, through the sitemap; robots.txt allowed every page on 22/12/2026.
 """
 import html
@@ -17,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import pycountry
@@ -38,6 +40,17 @@ JOBGETHER_API = "https://jobgether.com/astroapi/ai/jobs.json?"
 JOBGETHER_TERMS = ["web scraping", "scraping", "crawler", "web crawling", "data acquisition", "data extraction", "anti-bot", "reverse engineer"]
 JOBGETHER_DAYS = 90
 """Maximum the API accepts. Without it, jobs from seven months before still showed up."""
+FREEHIRE_API = "https://freehire.me/api/v1/agent/jobs/search?"
+FREEHIRE_QUERIES = [
+    "title:scraping OR title:scraper OR title:crawler OR title:crawlers OR title:crawling",
+    'title:"anti bot" OR title:antibot OR title:captcha OR title:"bot detection" OR title:"web data"',
+    'title:"reverse engineer" OR title:"data acquisition" OR title:"data extraction" OR title:"data collection"',
+    '"web scraping"', '"web crawling"', "scrapy crawler", "anti-bot scraping",
+]
+FREEHIRE_PAGES = 5
+FREEHIRE_EXCLUDE = ["gupy"]
+FREEHIRE_MAX_AGE = 730
+"""Days. Old postings can still be open (Scrapfly's, of 2025, was on 25/12/2026), but the search also brought one of 2021."""
 OXYLABS_SITEMAP = "https://career.oxylabs.io/sitemap.xml"
 NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError)
 NOT_A_JOB = re.compile(r"applications? closed|no longer accepting|position (is )?filled|^\W*closed\b|^\W*seeking work", re.I)
@@ -208,6 +221,57 @@ def jobgether() -> tuple[list[dict], dict]:
             time.sleep(0.5)
     jobs = [parse_jobgether_job(j, terms) for j, terms in found.values()]
     return jobs, {"Jobgether": f"error: {'; '.join(failed)}" if failed else len(jobs)}
+
+
+def freehire_reach(job: dict) -> str:
+    """Same answers as reach(), from the country and region codes of the API.
+
+    "global" with no country is only "check": on 25/12/2026 it was on a Hypersonix job that other boards limit to
+    India. Several countries with some in Latin America is "check" too: Scrapfly hires by time zone and listed
+    Argentina and Colombia, but not Brazil."""
+    countries, regions = job.get("countries") or [], job.get("regions") or []
+    if "br" in countries:
+        return "brazil"
+    if not countries:
+        return "brazil" if "latam" in regions else "check" if "global" in regions else "outside"
+    return "check" if len(countries) > 1 and "latam" in regions else "outside"
+
+
+def parse_freehire_job(job: dict) -> dict:
+    """One result of the freehire search. The link is the job page: the API's apply_url is closed to scripts in robots.txt."""
+    return {
+        "source": "freehire", "company": job["company"].strip(), "title": job["title"].strip(), "location": job.get("location") or "",
+        "reach": freehire_reach(job), "url": f"https://freehire.me/jobs/{job['public_slug']}",
+        "date": (job.get("posted_at") or "")[:10], "text": _plain(job.get("description")),
+    }
+
+
+def freehire() -> tuple[list[dict], dict]:
+    """Remote jobs found by the scraping queries that may accept Brazil; one found by several queries counts once."""
+    found, failed = {}, []
+    for q in FREEHIRE_QUERIES:
+        for page in range(FREEHIRE_PAGES):
+            query = {"q": q, "countries": "br", "regions": ["latam", "global"], "work_mode": "remote", "source_exclude": FREEHIRE_EXCLUDE,
+                     "description_format": "text", "limit": 100, "offset": page * 100}
+            try:
+                d = json.loads(_read(FREEHIRE_API + urllib.parse.urlencode(query, doseq=True)))
+                meta = d["meta"]
+                # the API answers a filter it does not know with the whole catalogue, and only says so here
+                if ignored := [k for k in ("ignored_params", "ignored_values") if meta.get(k)]:
+                    raise ValueError(f"filter ignored: {[meta[k] for k in ignored]}")
+                for j in d["data"]:
+                    found[j["public_slug"]] = parse_freehire_job(j)
+                last = (page + 1) * 100 >= meta["total"]
+            except (*NETWORK_ERRORS, KeyError, ValueError) as e:
+                failed.append(f"{q[:30]}: {e}")
+                break
+            if last:
+                break
+        else:
+            failed.append(f"{q[:30]}: read {FREEHIRE_PAGES * 100} of {meta['total']}")
+    oldest = (datetime.now(timezone.utc) - timedelta(days=FREEHIRE_MAX_AGE)).date().isoformat()
+    jobs = [j for j in found.values() if j["reach"] != "outside" and (not j["date"] or j["date"] >= oldest)]
+    return jobs, {"freehire": f"error: {'; '.join(failed)}" if failed else len(jobs)}
 
 
 def parse_oxylabs_page(url: str, page: str) -> dict:

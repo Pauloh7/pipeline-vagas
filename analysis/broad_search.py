@@ -28,7 +28,7 @@ import duckdb
 
 from .focused_search import in_common
 from .match import load_aliases, spelling
-from .open_boards import hacker_news, jobgether, oxylabs, reach, we_work_remotely
+from .open_boards import freehire, hacker_news, jobgether, oxylabs, reach, we_work_remotely
 
 UA = {"User-Agent": "pipeline-vagas/0.1 (personal project)", "Accept": "application/json"}
 
@@ -72,6 +72,9 @@ ASKS_SCRAPING = re.compile(r"web.?scrap|\bscraping\b|\bscrapers?\b|\bcrawl(ing|e
 SCRAPING_ROLE = re.compile(r"scrap|crawl|anti.?bot|captcha|bot (detection|mitigation)|web (data|access)", re.I)
 SCRAPING_ROLE_IF_TEXT = re.compile(r"reverse engineer|proxy|proxies|data (acquisition|extraction|collection)|browser", re.I)
 """Titles that are also used in other fields: they only count when the text asks for scraping."""
+MIN_MENTIONS = 2
+"""Times an aggregator's text has to name scraping to count as part of the job: one is often a passing remark."""
+NOT_HANDS_ON = re.compile(r"\b(manager|director|gerente|sales|ventas|vendas|partnerships?|gtm)\b", re.I)
 OTHER_ROLE = re.compile(r"\bsales\b|account (executive|manager)|marketing|recruit|writer|content|support|product manager|advocate", re.I)
 
 
@@ -81,6 +84,14 @@ def is_scraping_role(title: str, text: str) -> bool:
     if OTHER_ROLE.search(title):
         return False
     return bool(SCRAPING_ROLE.search(title) or (SCRAPING_ROLE_IF_TEXT.search(title) and ASKS_SCRAPING.search(text)))
+
+
+def names_scraping(job: dict) -> bool:
+    """Whether scraping is in the text of a technical job whose title does not say it (MixRank: "Software Engineers").
+    Jobgether is left out: its API has no description."""
+    if job["source"] == "jobgether" or not FIELD.search(job["title"]) or OTHER_ROLE.search(job["title"]) or NOT_HANDS_ON.search(job["title"]) or is_scraping_role(job["title"], job["text"]):
+        return False
+    return len(ASKS_SCRAPING.findall(job["text"])) >= (MIN_MENTIONS if job["source"] == "freehire" else 1)
 
 
 def _join_locations(first: str, others: list) -> str:
@@ -262,21 +273,27 @@ def main(db: str, profile_path: str, output: str) -> dict:
     wwr_jobs, wwr_status = we_work_remotely()
     jg_jobs, jg_status = jobgether()
     oxy_jobs, oxy_status = oxylabs()
+    fh_jobs, fh_status = freehire()
     gh_status.update(oxy_status)
     collected = gh_jobs + other_jobs + oxy_jobs + git_jobs + hn_jobs + wwr_jobs
+    # the scraping terms also bring jobs with nothing of the field: only the ones that show up in the radar stay.
+    # Before Jobgether, because freehire has the description of the jobs it took from there
+    collected += [j for j in without_repeats(fh_jobs, collected) if is_scraping_role(j["title"], j["text"]) or names_scraping(j)]
+    collected += without_repeats(jg_jobs, collected)
     jobs = []
-    for j in collected + without_repeats(jg_jobs, collected):
+    for j in collected:
         common = [s for s in in_common(profile["skills"], j["text"].lower()) if s not in ignored]
         jobs.append({**{k: j[k] for k in ("source", "company", "title", "url", "date")}, "location": _short(j["location"]),
                      "in_field": bool(FIELD.search(j["title"])), "in_common": common,
                      "scraping_role": is_scraping_role(j["title"], j["text"]),
                      "asks_scraping": bool(ASKS_SCRAPING.search(j["title"] + " " + j["text"])),
+                     "names_scraping": names_scraping(j),
                      # company boards and GitHub name cities, so only an explicit "Brazil" or "worldwide" is kept
                      "reach": j.get("reach") or (r if (r := reach(j["location"])) in ("brazil", "worldwide") else "not_stated"),
                      "score": round(sum(weight(s) for s in common), 1)})
     jobs.sort(key=lambda r: -r["score"])
     data = {"searched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "status": {"greenhouse": gh_status, "github": git_status, "hackernews": hn_status, "weworkremotely": wwr_status, "jobgether": jg_status},
+            "status": {"greenhouse": gh_status, "github": git_status, "hackernews": hn_status, "weworkremotely": wwr_status, "jobgether": jg_status, "freehire": fh_status},
             "github_window_days": WINDOW_DAYS, "jobs": jobs}
     Path(output).parent.mkdir(parents=True, exist_ok=True)
     Path(output).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
